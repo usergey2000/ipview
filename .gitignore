@@ -39,3 +39,7 @@ venv.bak/
 inputdata/*
 !inputdata/iptables.orig
 !inputdata/iptables_bkp
+
+# ipstorage: local SQLite cache (regeneratable); only its README is tracked
+ipstorage/*
+!ipstorage/README.md

@@ -44,6 +44,8 @@ ipview/
 ├── inputdata/         # Committed input samples (anonymized, real blocked-IPs kept)
 │   ├── iptables.orig  # Base firewall config (no blocked IPs)
 │   └── iptables_bkp   # Backup config incl. real blocked-IPs DROP block
+├── ipstorage/         # Local SQLite cache (db gitignored; see its README)
+│   └── ipstorage.db   # blocked_ips + geo_cache tables (regeneratable)
 ├── requirements.txt   # Python dependencies
 └── pyproject.toml     # Package configuration
 ```
