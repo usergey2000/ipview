@@ -8,6 +8,8 @@ import json
 import urllib.request
 from datetime import datetime
 
+from . import storage
+
 log = logging.getLogger("ipview.map")
 
 try:
@@ -55,18 +57,28 @@ TILE_MIN_SIZE = 10_000
 
 
 def working_tile_providers(timeout: float = 10.0) -> List[Dict]:
-    """Return tile candidates that serve real tiles from the current network."""
+    """Return tile candidates that serve real tiles from the current network.
+
+    Successful probe tiles are saved in the local ipstorage database
+    (tiles table) so they are available offline thereafter.
+    """
     out: List[Dict] = []
-    for cand in TILE_CANDIDATES:
-        try:
-            with urllib.request.urlopen(cand["probe"], timeout=timeout) as r:
-                chunk = r.read(TILE_MIN_SIZE + 1)
-            if chunk[:4] == b"\x89PNG" and len(chunk) > TILE_MIN_SIZE:
-                out.append(cand)
-            else:
-                log.info("tile probe: %s rejected (placeholder/short tile)", cand["name"])
-        except Exception as e:
-            log.info("tile probe: %s failed (%s)", cand["name"], e)
+    conn = storage.connect()
+    try:
+        for cand in TILE_CANDIDATES:
+            try:
+                with urllib.request.urlopen(cand["probe"], timeout=timeout) as r:
+                    chunk = r.read()
+                if chunk[:4] == b"\x89PNG" and len(chunk) > TILE_MIN_SIZE:
+                    out.append(cand)
+                    # probe tile coords (all candidates probe the same tile)
+                    storage.save_tile(conn, cand["name"], 2, 1, 1, chunk, cand["probe"])
+                else:
+                    log.info("tile probe: %s rejected (placeholder/short tile)", cand["name"])
+            except Exception as e:
+                log.info("tile probe: %s failed (%s)", cand["name"], e)
+    finally:
+        conn.close()
     return out
 
 
@@ -216,7 +228,8 @@ def create_interactive_map(
     title: str = 'Blocked IP Locations',
     ip_timestamps: Dict[str, datetime] | None = None,
     ip_frequencies: Dict[str, int] | None = None,
-    contact: str = 'admin@example.com'
+    contact: str = 'admin@example.com',
+    tiles_port: int = 8765
 ) -> str:
     """Create an interactive HTML map with zoomable IP locations using Leaflet.js.
 
@@ -270,19 +283,25 @@ def create_interactive_map(
         "tile providers (probed at generation): %s",
         [p["name"] for p in providers] or "none (offline generation - markers only)",
     )
-    if providers:
-        tiles_arr = [
-            {
-                "url": p["url"],
-                "attribution": p["attribution"]
-                + f" | ipview - local firewall analysis (contact: {contact})",
-                "maxZoom": p["maxZoom"],
-            }
-            for p in providers
-        ]
-        tiles_js = f"        var TILES = {json.dumps(tiles_arr)};" + TILES_RUNTIME_JS
-    else:
-        tiles_js = "        var TILES = [];" + TILES_RUNTIME_JS
+    app_note = f" | ipview - local firewall analysis (contact: {contact})"
+    # [0] = local ipview tile cache server (serves/fills the ipstorage DB);
+    # the rest are the direct providers probed above, as runtime fallbacks.
+    local_entry = {
+        "url": f"http://127.0.0.1:{tiles_port}/tiles/{{z}}/{{x}}/{{y}}.png",
+        "attribution": (
+            providers[0]["attribution"] if providers else "local tile cache (ipstorage)"
+        ) + app_note,
+        "maxZoom": providers[0]["maxZoom"] if providers else 17,
+    }
+    tiles_arr = [local_entry] + [
+        {
+            "url": p["url"],
+            "attribution": p["attribution"] + app_note,
+            "maxZoom": p["maxZoom"],
+        }
+        for p in providers
+    ]
+    tiles_js = f"        var TILES = {json.dumps(tiles_arr)};" + TILES_RUNTIME_JS
 
     html_content = f"""<!DOCTYPE html>
 <html lang="en">

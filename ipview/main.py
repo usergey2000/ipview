@@ -74,6 +74,17 @@ def main(args: List[str] = None) -> int:
         choices=['debug', 'info', 'warning', 'error'],
         help='Log level (default: info)'
     )
+    parser.add_argument(
+        '--serve-tiles',
+        action='store_true',
+        help='Run the local tile cache server (ipstorage DB) after generating the map'
+    )
+    parser.add_argument(
+        '--tiles-port',
+        type=int,
+        default=8765,
+        help='Port for the local tile cache server (default: 8765)'
+    )
 
     parsed = parser.parse_args(args)
 
@@ -172,12 +183,23 @@ def main(args: List[str] = None) -> int:
     if parsed.heatmap:
         output_path = create_heatmap(valid_locations, output_path)
     elif parsed.html:
-        output_path = create_interactive_map(valid_locations, output_path, ip_timestamps=ip_timestamps, ip_frequencies=ip_frequencies)
+        output_path = create_interactive_map(
+            valid_locations, output_path,
+            ip_timestamps=ip_timestamps, ip_frequencies=ip_frequencies,
+            tiles_port=parsed.tiles_port,
+        )
     else:
         output_path = create_world_map(valid_locations, output_path)
 
     log.info("map saved to: %s", output_path)
     print(f"Map saved to: {output_path}")
+
+    if parsed.serve_tiles:
+        from .tiles import serve
+
+        print(f"Tile cache server: http://127.0.0.1:{parsed.tiles_port}  (Ctrl-C to stop)")
+        serve(parsed.tiles_port)
+
     return 0
 
 

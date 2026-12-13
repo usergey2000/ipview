@@ -41,6 +41,16 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
             raw_json   TEXT,
             fetched_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS tiles (
+            provider   TEXT NOT NULL,
+            z          INTEGER NOT NULL,
+            x          INTEGER NOT NULL,
+            y          INTEGER NOT NULL,
+            png        BLOB NOT NULL,
+            source     TEXT,
+            fetched_at TEXT NOT NULL,
+            PRIMARY KEY (provider, z, x, y)
+        );
         """
     )
     conn.commit()
@@ -168,6 +178,57 @@ def store_geo_results(
     conn.commit()
     log.info("cache RESPONSE: stored %d geolocation result(s)", len(rows))
     return len(rows)
+
+
+def save_tile(
+    conn: sqlite3.Connection,
+    provider: str,
+    z: int,
+    x: int,
+    y: int,
+    png: bytes,
+    source: str,
+) -> bool:
+    """Store a basemap tile (PNG bytes) in the local cache."""
+    log.info(
+        "cache REQUEST: store tile %d/%d/%d (%d bytes) [provider=%s]",
+        z, x, y, len(png), provider,
+    )
+    now = datetime.now().isoformat(timespec="seconds")
+    conn.execute(
+        """
+        INSERT INTO tiles (provider, z, x, y, png, source, fetched_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(provider, z, x, y) DO UPDATE SET
+            png        = excluded.png,
+            source     = excluded.source,
+            fetched_at = excluded.fetched_at
+        """,
+        (provider, z, x, y, png, source, now),
+    )
+    conn.commit()
+    log.info("cache RESPONSE: stored tile %d/%d/%d [provider=%s]", z, x, y, provider)
+    return True
+
+
+def get_tile(
+    conn: sqlite3.Connection,
+    provider: str,
+    z: int,
+    x: int,
+    y: int,
+) -> bytes | None:
+    """Return a cached basemap tile (PNG bytes), or None on a miss."""
+    log.info("cache REQUEST: tile %d/%d/%d [provider=%s]", z, x, y, provider)
+    row = conn.execute(
+        "SELECT png FROM tiles WHERE provider = ? AND z = ? AND x = ? AND y = ?",
+        (provider, z, x, y),
+    ).fetchone()
+    if row is None:
+        log.info("cache RESPONSE: tile %d/%d/%d miss [provider=%s]", z, x, y, provider)
+        return None
+    log.info("cache RESPONSE: tile %d/%d/%d hit (%d bytes) [provider=%s]", z, x, y, len(row[0]), provider)
+    return row[0]
 
 
 def cache_geo_responses(

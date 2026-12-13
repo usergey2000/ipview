@@ -44,6 +44,10 @@ python3 -m ipview -i "/path/to/your/firewall/files"
 # Logging (defaults: --log ./log/ipview.log, --loglevel info)
 python3 -m ipview -i "inputdata/*" --min-freq 1 --html -o map.html --loglevel debug
 python3 -m ipview -i "inputdata/*" --min-freq 1 --html -o map.html --log /tmp/ipview.log
+
+# Local basemap tile cache (every displayed tile is saved in ipstorage.db)
+python3 -m ipview -i "inputdata/*" --min-freq 1 --html -o map.html --serve-tiles
+python3 -m ipview -i "inputdata/*" --min-freq 1 --html -o map.html --serve-tiles --tiles-port 9000
 ```
 
 ## Input data
@@ -102,6 +106,15 @@ next one is tried; if none are reachable the page still shows all
 markers/popups without a basemap. The attribution contact defaults to the
 `admin@example.com` placeholder (per the project anonymization rules);
 pass your own contact when generating pages for others.
+
+**Local tile cache:** pages load tiles through the local ipview tile cache
+server first (`--serve-tiles` runs it after generating the map; default
+port 8765, `--tiles-port` to change). The server serves tiles from the
+`tiles` table in `ipstorage/ipstorage.db` and stores any tile it has to
+fetch — so **every displayed tile is saved in the local database** and
+repeated viewings don't re-hit the remote tile servers. Probe tiles are
+saved the same way at generation time. If the server isn't running, the
+page falls back to the direct providers.
 
 ## system_shield.sh — iptables intruder blocker
 

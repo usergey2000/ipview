@@ -36,8 +36,11 @@ ipview/
 ├── ipview/            # Python package
 │   ├── __init__.py
 │   ├── collector.py   # Parse DROP entries from log files
-│   ├── geo.py         # Geolocate IPs using MaxMind GeoIP
-│   ├── map.py         # Generate PNG and HTML maps
+│   ├── geo.py         # Geolocation: cache -> MaxMind -> ip-api.com
+│   ├── geoapi.py      # ip-api.com provider (rate-limit backoff, logging)
+│   ├── map.py         # Generate PNG/HTML maps + basemap tile probing
+│   ├── storage.py     # ipstorage SQLite cache (IPs, geo responses, tiles)
+│   ├── tiles.py       # Local tile cache server (serves/fills the DB)
 │   └── main.py        # CLI entry point
 ├── ipt-example.log    # Sample iptables config (not actual log data)
 ├── system_shield.sh   # Operational iptables intruder blocker (committed anonymized)
@@ -82,7 +85,7 @@ Operational bash script (DenyHosts wrapper): extracts SSH intruders from
 `--html`, `--heatmap`, `--geo-db`, `--verbose/-v`, `--start-date` /
 `--end-date` (MM-DD-YYYY), `--min-freq` (default 100), `--log` (default
 `./log/ipview.log`), `--loglevel` (default `info`;
-debug|info|warning|error). At `info` level the log records all ip-api.com
+debug|info|warning|error), `--serve-tiles`, `--tiles-port` (default 8765). At `info` level the log records all ip-api.com
 and cache requests/responses. Geolocation order: `ipstorage` cache ->
 MaxMind (if a DB is available) -> ip-api.com fallback (responses cached).
 Map tiles: providers are probed at generation time (OSM serves its
