@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 ## 2026-12-13
 
+### Added
+
+- Local basemap tile cache: `tiles` table in `ipstorage/ipstorage.db`;
+  generation-time probe tiles are saved there; new `ipview/tiles.py` local
+  tile cache server (`--serve-tiles`, `--tiles-port`, default 8765)
+  serves tiles from the DB and stores every tile it fetches — every
+  displayed tile is saved locally and repeated viewings don't re-hit the
+  remote tile servers. Pages try the local cache first, then the probed
+  direct providers.
+
 ### Fixed
 
 - "Access blocked" basemap error in the interactive maps: OSM serves its

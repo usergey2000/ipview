@@ -129,3 +129,23 @@ CLI JSON output or `/cost`.
   `ip_map.html` + `ipt-example-map.html`, `CHANGELOG.md`, this file.
 - **Approx. size**: ~15k input tokens, ~8k output tokens. Estimates only.
 - **Follow-ups**: none.
+
+## 2026-12-13 15:55 — save all accessed tiles in the local DB
+
+- **Model**: qwen3.8:27b (Claude Code session)
+- **Task**: save all accessed basemap tiles in the ipstorage local
+  database.
+- **Implementation**: `tiles` table (provider, z/x/y, PNG blob, source,
+  fetched_at) + `save_tile()`/`get_tile()` in `ipview/storage.py`; probe
+  tiles saved at generation (`ipview/map.py`); new `ipview/tiles.py`
+  local tile cache server (`--serve-tiles`, `--tiles-port`, 8765) serves
+  from the DB and stores fetches; pages try the local cache first, then
+  probed direct providers.
+- **Files modified**: `ipview/storage.py`, `ipview/map.py`,
+  `ipview/tiles.py` (new), `ipview/main.py`, `ipstorage/README.md`,
+  `README.md`, `CLAUDE.md`; tracked pages re-rendered.
+- **Verification**: probe tile saved (OpenTopoMap 2/1/1, 37755 B);
+  server: cached tile 200 from DB; miss tile fetched+stored (43031 B)
+  then served from DB; bogus path 404; DB rows match.
+- **Approx. size**: ~15k input tokens, ~8k output tokens. Estimates only.
+- **Follow-ups**: none.

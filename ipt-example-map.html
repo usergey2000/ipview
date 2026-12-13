@@ -2,8 +2,8 @@
 <!-- Rendered 2026-12-13 from the inputdata/ samples (anonymized per
      CLAUDE.md Development Rules; real blocked-IPs kept per the stated
      exception). Geolocation: ipstorage cache -> MaxMind -> ip-api.com.
-     Basemap probed at generation (OpenTopoMap primary per the OSM
-     tile usage policy; OSM refused on this network). -->
+     Tiles: local ipview cache server (127.0.0.1:8765) first, then
+     OpenTopoMap (probed per the OSM tile usage policy). -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -49,7 +49,7 @@
         // fails at runtime.
         // Initialize map centered on the IP locations
         var map = L.map('map').setView([33.643505, 61.948701625], 2);
-        var TILES = [{"url": "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", "attribution": "&copy; <a href=\"https://www.opentopomap.org\">OpenTopoMap</a> (CC-BY-SA) | data &copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors | ipview - local firewall analysis (contact: admin@example.com)", "maxZoom": 17}];
+        var TILES = [{"url": "http://127.0.0.1:8765/tiles/{z}/{x}/{y}.png", "attribution": "&copy; <a href=\"https://www.opentopomap.org\">OpenTopoMap</a> (CC-BY-SA) | data &copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors | ipview - local firewall analysis (contact: admin@example.com)", "maxZoom": 17}, {"url": "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", "attribution": "&copy; <a href=\"https://www.opentopomap.org\">OpenTopoMap</a> (CC-BY-SA) | data &copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors | ipview - local firewall analysis (contact: admin@example.com)", "maxZoom": 17}];
         var tileIdx = 0;
         function addTiles(i) {
             if (i >= TILES.length) { return; }
