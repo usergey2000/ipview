@@ -2,12 +2,17 @@
 """Main entry point for ipview."""
 
 import argparse
+import logging
+import os
 import sys
 from typing import List
 
-from .collector import collect_dropped_ips, collect_dropped_ips_with_stats, filter_timestamps_by_date, filter_by_frequency
-from .geo import get_geo_locations, GeoIPLookup
+from . import storage
+from .collector import collect_dropped_ips_with_stats, filter_timestamps_by_date, filter_by_frequency
+from .geo import resolve_locations
 from .map import create_world_map, create_heatmap, create_interactive_map
+
+log = logging.getLogger("ipview.main")
 
 
 def main(args: List[str] = None) -> int:
@@ -58,8 +63,31 @@ def main(args: List[str] = None) -> int:
         default=100,
         help='Minimum IP appearance frequency to include (default: 100)'
     )
+    parser.add_argument(
+        '--log',
+        default='./log/ipview.log',
+        help='Log file path (default: ./log/ipview.log)'
+    )
+    parser.add_argument(
+        '--loglevel',
+        default='info',
+        choices=['debug', 'info', 'warning', 'error'],
+        help='Log level (default: info)'
+    )
 
     parsed = parser.parse_args(args)
+
+    log_dir = os.path.dirname(parsed.log)
+    if log_dir:
+        os.makedirs(log_dir, exist_ok=True)
+    handler = logging.FileHandler(parsed.log)
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+    )
+    root = logging.getLogger("ipview")
+    root.setLevel(getattr(logging, parsed.loglevel.upper()))
+    root.addHandler(handler)
+    log.info("logging to %s at level %s", parsed.log, parsed.loglevel)
 
     # Collect IPs from logs
     if parsed.verbose:
@@ -68,7 +96,9 @@ def main(args: List[str] = None) -> int:
     ip_timestamps = None
 
     # Collect IPs and get timestamps from file modification time
+    log.info("input pattern: %s", parsed.input)
     ip_timestamps, ip_frequencies = collect_dropped_ips_with_stats(parsed.input)
+    log.info("collected %d unique IP(s) with DROP entries", len(ip_timestamps))
 
     # Filter by date range if specified
     ip_timestamps = filter_timestamps_by_date(
@@ -88,8 +118,18 @@ def main(args: List[str] = None) -> int:
     ips = set(ip_timestamps.keys()) if ip_timestamps else set()
 
     if not ips:
+        log.error("no IPs with DROP entries found")
         print("No IPs with DROP entries found.", file=sys.stderr)
         return 1
+
+    log.info("after date/frequency filters: %d IP(s)", len(ips))
+
+    # Record blocked IPs in the local cache
+    _conn = storage.connect()
+    storage.upsert_blocked_ips(
+        _conn, sorted(ips), source=parsed.input, first_seen=ip_timestamps
+    )
+    _conn.close()
 
     if parsed.verbose:
         print(f"Found {len(ips)} unique IP(s) with DROP entries")
@@ -100,20 +140,17 @@ def main(args: List[str] = None) -> int:
         if len(ip_timestamps) > 5:
             print(f"  ... and {len(ip_timestamps) - 5} more")
 
-    # Geolocate IPs
+    # Geolocate IPs (local cache -> MaxMind if available -> ip-api.com)
     if parsed.verbose:
         print("Looking up geographic locations...")
 
-    geo = GeoIPLookup(database_path=parsed.geo_db)
-    try:
-        locations = geo.batch_lookup(list(ips))
-    finally:
-        geo.close()
+    locations = resolve_locations(list(ips), database_path=parsed.geo_db)
 
     # Filter out IPs that couldn't be geolocated (None lat/lon)
     valid_locations = {ip: loc for ip, loc in locations.items() if loc.get('lat') is not None}
 
     if not valid_locations:
+        log.error("no geographic locations found for any IPs")
         print("No geographic locations found for any IPs.", file=sys.stderr)
         return 1
 
@@ -139,6 +176,7 @@ def main(args: List[str] = None) -> int:
     else:
         output_path = create_world_map(valid_locations, output_path)
 
+    log.info("map saved to: %s", output_path)
     print(f"Map saved to: {output_path}")
     return 0
 

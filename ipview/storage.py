@@ -1,15 +1,19 @@
 """Local SQLite cache for blocked IPs and geolocation responses.
 
 Database location: $IPSTORAGE_DB or ./ipstorage/ipstorage.db (created on
-first use). Caching keeps repeated renders free of geolocation API calls
-and their per-minute rate limits.
+first use). Caching keeps repeated runs free of geolocation API calls
+and their per-minute rate limits. All cache requests and responses are
+logged at INFO level.
 """
 
 import json
+import logging
 import os
 import sqlite3
 from datetime import datetime
 from typing import Dict, List, Optional
+
+log = logging.getLogger("ipview.storage")
 
 
 def default_db_path() -> str:
@@ -61,6 +65,7 @@ def upsert_blocked_ips(
     count: int = 1,
 ) -> int:
     """Record blocked IPs (keeps the earliest first_seen per IP)."""
+    log.info("cache REQUEST: upsert %d blocked IP(s) [source=%s]", len(ips), source)
     now = datetime.now().isoformat(timespec="seconds")
     rows = []
     for ip in ips:
@@ -79,18 +84,22 @@ def upsert_blocked_ips(
         rows,
     )
     conn.commit()
+    log.info("cache RESPONSE: stored %d blocked IP(s)", len(rows))
     return len(rows)
 
 
 def cached_geo(conn: sqlite3.Connection, ips: List[str]) -> Dict[str, Dict]:
     """Return cached geolocation for the given IPs (lat/lon required)."""
-    if not ips:
+    ip_list = list(ips)
+    log.info("cache REQUEST: geo lookup for %d IP(s)", len(ip_list))
+    if not ip_list:
+        log.info("cache RESPONSE: 0 IP(s) to look up")
         return {}
-    placeholders = ",".join("?" * len(ips))
+    placeholders = ",".join("?" * len(ip_list))
     rows = conn.execute(
         f"SELECT ip, country, city, lat, lon, provider "
         f"FROM geo_cache WHERE ip IN ({placeholders})",
-        list(ips),
+        ip_list,
     ).fetchall()
     out: Dict[str, Dict] = {}
     for ip, country, city, lat, lon, provider in rows:
@@ -102,34 +111,43 @@ def cached_geo(conn: sqlite3.Connection, ips: List[str]) -> Dict[str, Dict]:
         if city:
             d["city"] = city
         out[ip] = d
+    log.info("cache RESPONSE: %d cached, %d missing", len(out), len(ip_list) - len(out))
+    log.debug("  cached: %s", sorted(out))
+    log.debug("  missing: %s", sorted(set(ip_list) - set(out)))
     return out
 
 
-def cache_geo_responses(
+def store_geo_results(
     conn: sqlite3.Connection,
-    responses: List[Dict],
-    provider: str = "ip-api.com",
+    entries: List[Dict],
+    provider: str,
 ) -> int:
-    """Store geolocation API responses (only successful, located entries)."""
+    """Store normalized geolocation results.
+
+    entries: list of dicts with ip, lat, lon and optional country, city,
+    raw (the full provider response, stored as JSON).
+    """
+    log.info("cache REQUEST: store %d geolocation result(s) [provider=%s]", len(entries), provider)
     now = datetime.now().isoformat(timespec="seconds")
     rows = []
-    for r in responses:
-        ip = r.get("query")
-        if not ip or r.get("status") != "success" or r.get("lat") is None:
+    for e in entries:
+        ip = e.get("ip")
+        if not ip or e.get("lat") is None or e.get("lon") is None:
             continue
         rows.append(
             (
                 ip,
-                r.get("country"),
-                r.get("city"),
-                r["lat"],
-                r["lon"],
+                e.get("country"),
+                e.get("city"),
+                e["lat"],
+                e["lon"],
                 provider,
-                json.dumps(r),
+                json.dumps(e.get("raw") or e),
                 now,
             )
         )
     if not rows:
+        log.info("cache RESPONSE: stored 0 geolocation result(s)")
         return 0
     conn.executemany(
         """
@@ -148,4 +166,29 @@ def cache_geo_responses(
         rows,
     )
     conn.commit()
+    log.info("cache RESPONSE: stored %d geolocation result(s)", len(rows))
     return len(rows)
+
+
+def cache_geo_responses(
+    conn: sqlite3.Connection,
+    responses: List[Dict],
+    provider: str = "ip-api.com",
+) -> int:
+    """Store ip-api.com responses (only successful, located entries)."""
+    entries = []
+    for r in responses:
+        ip = r.get("query")
+        if not ip or r.get("status") != "success" or r.get("lat") is None:
+            continue
+        entries.append(
+            {
+                "ip": ip,
+                "country": r.get("country"),
+                "city": r.get("city"),
+                "lat": r["lat"],
+                "lon": r["lon"],
+                "raw": r,
+            }
+        )
+    return store_geo_results(conn, entries, provider)

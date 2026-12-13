@@ -134,7 +134,8 @@ def create_interactive_map(
     output_path: str = 'ip_map.html',
     title: str = 'Blocked IP Locations',
     ip_timestamps: Dict[str, datetime] | None = None,
-    ip_frequencies: Dict[str, int] | None = None
+    ip_frequencies: Dict[str, int] | None = None,
+    contact: str = 'admin@example.com'
 ) -> str:
     """Create an interactive HTML map with zoomable IP locations using Leaflet.js.
 
@@ -188,6 +189,7 @@ def create_interactive_map(
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ipview - blocked IP locations (static analysis page; no data is sent to map tile servers)">
     <title>{title}</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
           integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
@@ -218,15 +220,34 @@ def create_interactive_map(
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
             crossorigin=""></script>
     <script>
+        // Tile usage per the OSM tile usage policy
+        // (https://operations.osmfoundation.org/policies/tiles/): proper
+        // attribution, an identifiable app with contact, and a fallback to
+        // a provider that permits this usage if OSM refuses tiles here.
+        var ATTR_OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+        var APP_NOTE = ' | ipview - local firewall analysis (contact: {contact})';
+
         // Initialize map centered on the IP locations
         var map = L.map('map').setView([{center_lat}, {center_lon}], 2);
 
-        // Add OpenStreetMap tiles
-        L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            maxZoom: 18,
+        // OpenStreetMap tiles (primary source)
+        var osmTiles = L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
+            attribution: ATTR_OSM + APP_NOTE,
+            maxZoom: 19,
             noWrap: false
         }}).addTo(map);
+
+        // Compliant fallback if OSM tiles are refused on this network
+        osmTiles.on('tileerror', function () {{
+            if (map.hasLayer(osmTiles) && !window.__ipviewTileFallback) {{
+                window.__ipviewTileFallback = true;
+                osmTiles.remove();
+                L.tileLayer('https://{{s}}.basemaps.cartocdn.com/light_all/{{z}}/{{x}}/{{y}}{{r}}.png', {{
+                    attribution: ATTR_OSM + ' &copy; <a href="https://carto.com/attributions">CARTO</a> (fallback per OSM tile policy)' + APP_NOTE,
+                    maxZoom: 20
+                }}).addTo(map);
+            }}
+        }});
 
         // Add markers for each IP location
 {markers_html}

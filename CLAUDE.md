@@ -78,6 +78,16 @@ Operational bash script (DenyHosts wrapper): extracts SSH intruders from
 
 ### Command-line options
 
+`python3 -m ipview`: `-i/--input` (glob, default `*.log`), `-o/--output`,
+`--html`, `--heatmap`, `--geo-db`, `--verbose/-v`, `--start-date` /
+`--end-date` (MM-DD-YYYY), `--min-freq` (default 100), `--log` (default
+`./log/ipview.log`), `--loglevel` (default `info`;
+debug|info|warning|error). At `info` level the log records all ip-api.com
+and cache requests/responses. Geolocation order: `ipstorage` cache ->
+MaxMind (if a DB is available) -> ip-api.com fallback (responses cached).
+Map tiles follow the OSM tile usage policy, with a CARTO basemap fallback
+when OSM refuses tiles.
+
 ## Configuration
 
 ## Log filenames

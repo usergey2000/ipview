@@ -43,3 +43,6 @@ inputdata/*
 # ipstorage: local SQLite cache (regeneratable); only its README is tracked
 ipstorage/*
 !ipstorage/README.md
+
+# runtime logs
+log/

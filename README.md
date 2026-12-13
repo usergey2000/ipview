@@ -40,6 +40,10 @@ python3 -m ipview -i "inputdata/*" --min-freq 10
 
 # Point ipview at any other directory of firewall files
 python3 -m ipview -i "/path/to/your/firewall/files"
+
+# Logging (defaults: --log ./log/ipview.log, --loglevel info)
+python3 -m ipview -i "inputdata/*" --min-freq 1 --html -o map.html --loglevel debug
+python3 -m ipview -i "inputdata/*" --min-freq 1 --html -o map.html --log /tmp/ipview.log
 ```
 
 ## Input data
@@ -62,17 +66,36 @@ The `--min-freq` option filters IPs by their appearance frequency in log files. 
 
 When analyzing log directories, timestamps are extracted from the file modification time of each log file, allowing you to track when IPs were first seen over time.
 
-## GeoIP Database
+## Geolocation
 
-This tool requires the MaxMind GeoLite2 City database. Download it from:
-https://dev.maxmind.com/geoip/geolite2-free-geolocation-data
+Lookups resolve in this order:
 
-Set the path via environment variable or command line:
+1. **Local cache** — `ipstorage/ipstorage.db` (see `ipstorage/README.md`)
+2. **MaxMind GeoLite2 City** — if a database is available. Set the path
+   via `--geo-db` or `GEOIP_DB_PATH` (e.g.
+   `/usr/share/GeoIP/GeoLite2-City.mmdb`); download from
+   https://dev.maxmind.com/geoip/geolite2-free-geolocation-data
+3. **ip-api.com** — free batch fallback (45 requests/min; a batch of up
+   to 100 IPs counts as one request; X-Rl/X-Ttl headers honored).
+   Responses are cached locally.
 
-```bash
-export GEOIP_DB_PATH=/path/to/GeoLite2-City.mmdb
-python3 -m ipview --geo-db /path/to/GeoLite2-City.mmdb
-```
+### Logging
+
+`--log` (default `./log/ipview.log`) and `--loglevel`
+(`debug|info|warning|error`, default `info`). At the `info` level the log
+records **all ip-api.com requests/responses** (including the X-Rl/X-Ttl
+rate-limit headers) and **all cache requests/responses**.
+
+### Map tiles
+
+The interactive maps use OpenStreetMap tiles in accordance with the
+[OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/):
+proper attribution, an identifiable app with a contact in the attribution
+bar, and — if OSM refuses tiles on your network (common for data centers)
+— a fallback to CARTO basemaps with the required attributions. The
+attribution contact defaults to the `admin@example.com` placeholder (per
+the project anonymization rules); pass your own contact when generating
+pages for others.
 
 ## system_shield.sh — iptables intruder blocker
 
