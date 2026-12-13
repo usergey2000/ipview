@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## 2026-12-13
 
+### Changed
+
+- `system_shield.sh` anonymized and committed: default `EMAIL` is now the
+  placeholder `admin@example.com` (override with `-e` / `EMAIL` on live
+  systems) and the author e-mail was removed from the header. Removed the
+  temporary `.gitignore` exclusion. README and CLAUDE.md notes updated to
+  reflect the committed (anonymized) status.
+
 ### Added
 
 - `system_shield.sh`: command-line options for the previously hardcoded

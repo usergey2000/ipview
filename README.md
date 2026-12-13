@@ -70,8 +70,10 @@ intruders DenyHosts has listed in `/etc/hosts.deny` and adds `iptables` DROP
 rules for them. ipview can then map the resulting blocked IPs (see the `logdir`
 symlink → `/etc/sysconfig/iptables_bkp`).
 
-> The script is intentionally **not committed** to git: it contains
-> host-specific PII (admin e-mail, author contact) and is kept locally.
+> The committed copy is **anonymized**: the default alert e-mail is
+> `admin@example.com` and the author e-mail is omitted. On a live system, pass
+> the real recipient with `-e ADDR` (or the `EMAIL` environment variable).
+> Do not re-introduce real e-mails into the committed version.
 
 ### How it works
 
@@ -106,7 +108,7 @@ sudo ./system_shield.sh -h
 | Option | Sets | Default |
 |--------|------|---------|
 | `-d DIR` | `IPBKPDIR` — where iptables backups are stored | `/home/admin/ipTBlogs` |
-| `-e ADDR` | `EMAIL` — alert recipient | site admin address (see script) |
+| `-e ADDR` | `EMAIL` — alert recipient | `admin@example.com` (placeholder) |
 | `-t NUM` | `ATTEMPT_THRH` — alert threshold (new attackers) | `500` |
 | `-i FILE` | `IPTABLES` — config file to update | `/etc/sysconfig/iptables` |
 | `-h` | show help | |

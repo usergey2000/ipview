@@ -17,3 +17,14 @@ CLI JSON output or `/cost`.
 - **Follow-ups**: none blocking. Optional: consider committing an
   anonymized copy of the script; consider a systemd timer unit for
   scheduled runs; `service iptables` → `systemctl` note for newer RHEL.
+
+## 2026-12-13 14:10 — anonymize + commit system_shield.sh
+
+- **Model**: qwen3.8:27b (Claude Code session)
+- **Task**: anonymize e-mail lines in `system_shield.sh` (default `EMAIL`
+  → `admin@example.com`, author e-mail removed) and commit the script.
+- **Files modified**: `system_shield.sh`, `.gitignore` (exclusion
+  removed), `README.md`, `CLAUDE.md`, `CHANGELOG.md`, this file.
+- **Approx. size**: ~4k input tokens, ~3k output tokens. Estimates only.
+- **Follow-ups**: live deployments must pass `-e` / `EMAIL` with the real
+  recipient since the committed default is a placeholder.

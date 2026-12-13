@@ -40,7 +40,7 @@ ipview/
 │   ├── map.py         # Generate PNG and HTML maps
 │   └── main.py        # CLI entry point
 ├── ipt-example.log    # Sample iptables config (not actual log data)
-├── system_shield.sh   # Operational iptables intruder blocker (local only, never commit)
+├── system_shield.sh   # Operational iptables intruder blocker (committed anonymized)
 ├── logdir -> /etc/sysconfig/iptables_bkp
 ├── requirements.txt   # Python dependencies
 └── pyproject.toml     # Package configuration
@@ -52,8 +52,10 @@ Operational bash script (DenyHosts wrapper): extracts SSH intruders from
 `/etc/hosts.deny` and adds iptables DROP rules for them, with backup +
 `iptables-restore --test` validation before applying.
 
-- **Never commit** — it contains host-specific PII (admin e-mail, author
-  contact). Same rule as log files.
+- **Committed in anonymized form** — real e-mails are replaced with
+  `example.com` placeholders. Do not re-introduce real e-mails, logins, names
+  or e-mail addresses into the committed version; local working copies may
+  carry site-specific values.
 - Options: `-d IPBKPDIR` (backup dir, default `/home/admin/ipTBlogs`),
   `-e EMAIL`, `-t THRESHOLD` (default 500), `-i IPTABLES_FILE`, `-h`.
   Env vars `IPBKPDIR`, `EMAIL`, `ATTEMPT_THRH`, `IPTABLES` are honored when
