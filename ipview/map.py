@@ -1,10 +1,14 @@
 """Generate world map visualization from IP geolocation data."""
 
+import logging
 import os
-from typing import Dict
+from typing import Dict, List
 from collections import defaultdict
 import json
+import urllib.request
 from datetime import datetime
+
+log = logging.getLogger("ipview.map")
 
 try:
     import cartopy.crs as ccrs
@@ -15,6 +19,83 @@ except ImportError:
     ccrs = None
     plt = None
     np = None
+
+
+# Basemap tile candidates, in preference order. Per the OSM tile usage
+# policy (https://operations.osmfoundation.org/policies/tiles/) we only use
+# providers that allow this usage, with proper attribution. Candidates are
+# probed at page-generation time and only the working ones are embedded
+# (OSM, e.g., serves its "Access blocked" placeholder with HTTP 200, so a
+# client-side tileerror fallback alone is not enough).
+TILE_CANDIDATES: List[Dict] = [
+    {
+        "name": "OpenTopoMap",
+        "url": "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+        "probe": "https://a.tile.opentopomap.org/2/1/1.png",
+        "attribution": (
+            '&copy; <a href="https://www.opentopomap.org">OpenTopoMap</a> (CC-BY-SA) | '
+            'data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        ),
+        "maxZoom": 17,
+    },
+    {
+        "name": "OpenStreetMap",
+        "url": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "probe": "https://a.tile.openstreetmap.org/2/1/1.png",
+        "attribution": (
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        ),
+        "maxZoom": 19,
+    },
+]
+
+# Minimum plausible size for a real map tile (placeholder/block images are
+# much smaller), used to validate probe responses.
+TILE_MIN_SIZE = 10_000
+
+
+def working_tile_providers(timeout: float = 10.0) -> List[Dict]:
+    """Return tile candidates that serve real tiles from the current network."""
+    out: List[Dict] = []
+    for cand in TILE_CANDIDATES:
+        try:
+            with urllib.request.urlopen(cand["probe"], timeout=timeout) as r:
+                chunk = r.read(TILE_MIN_SIZE + 1)
+            if chunk[:4] == b"\x89PNG" and len(chunk) > TILE_MIN_SIZE:
+                out.append(cand)
+            else:
+                log.info("tile probe: %s rejected (placeholder/short tile)", cand["name"])
+        except Exception as e:
+            log.info("tile probe: %s failed (%s)", cand["name"], e)
+    return out
+
+
+TILES_RUNTIME_JS = """
+        var tileIdx = 0;
+        function addTiles(i) {
+            if (i >= TILES.length) { return; }
+            var t = L.tileLayer(TILES[i].url, {
+                attribution: TILES[i].attribution,
+                maxZoom: TILES[i].maxZoom,
+                noWrap: false
+            }).addTo(map);
+            t.on('tileerror', function () {
+                if (map.hasLayer(t) && tileIdx === i) {
+                    t.remove();
+                    tileIdx = i + 1;
+                    addTiles(tileIdx);
+                }
+            });
+        }
+        if (TILES.length === 0) {
+            document.getElementById('map').style.background = '#eef3f8';
+            var note = document.createElement('div');
+            note.style.cssText = 'position:fixed;top:8px;left:8px;z-index:1000;background:#fff;padding:6px 10px;font:12px Arial,sans-serif;border:1px solid #999;max-width:340px';
+            note.textContent = 'No basemap available (tile servers unreachable at generation time). IP markers and popups still work.';
+            document.body.appendChild(note);
+        }
+        addTiles(0);
+"""
 
 
 def create_world_map(
@@ -184,6 +265,25 @@ def create_interactive_map(
 
     markers_html = "\n".join(markers)
 
+    providers = working_tile_providers()
+    log.info(
+        "tile providers (probed at generation): %s",
+        [p["name"] for p in providers] or "none (offline generation - markers only)",
+    )
+    if providers:
+        tiles_arr = [
+            {
+                "url": p["url"],
+                "attribution": p["attribution"]
+                + f" | ipview - local firewall analysis (contact: {contact})",
+                "maxZoom": p["maxZoom"],
+            }
+            for p in providers
+        ]
+        tiles_js = f"        var TILES = {json.dumps(tiles_arr)};" + TILES_RUNTIME_JS
+    else:
+        tiles_js = "        var TILES = [];" + TILES_RUNTIME_JS
+
     html_content = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -220,34 +320,17 @@ def create_interactive_map(
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
             crossorigin=""></script>
     <script>
-        // Tile usage per the OSM tile usage policy
-        // (https://operations.osmfoundation.org/policies/tiles/): proper
-        // attribution, an identifiable app with contact, and a fallback to
-        // a provider that permits this usage if OSM refuses tiles here.
-        var ATTR_OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-        var APP_NOTE = ' | ipview - local firewall analysis (contact: {contact})';
-
+        // Basemap tiles: probed at generation time, so only providers that
+        // actually serve real tiles from this network are embedded (OSM
+        // serves its "Access blocked" placeholder with HTTP 200, which
+        // fires no tileerror). Per the OSM tile usage policy
+        // (https://operations.osmfoundation.org/policies/tiles/) only
+        // providers that allow this usage are used, with attribution and
+        // app contact always visible; the next provider is tried if one
+        // fails at runtime.
         // Initialize map centered on the IP locations
         var map = L.map('map').setView([{center_lat}, {center_lon}], 2);
-
-        // OpenStreetMap tiles (primary source)
-        var osmTiles = L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
-            attribution: ATTR_OSM + APP_NOTE,
-            maxZoom: 19,
-            noWrap: false
-        }}).addTo(map);
-
-        // Compliant fallback if OSM tiles are refused on this network
-        osmTiles.on('tileerror', function () {{
-            if (map.hasLayer(osmTiles) && !window.__ipviewTileFallback) {{
-                window.__ipviewTileFallback = true;
-                osmTiles.remove();
-                L.tileLayer('https://{{s}}.basemaps.cartocdn.com/light_all/{{z}}/{{x}}/{{y}}{{r}}.png', {{
-                    attribution: ATTR_OSM + ' &copy; <a href="https://carto.com/attributions">CARTO</a> (fallback per OSM tile policy)' + APP_NOTE,
-                    maxZoom: 20
-                }}).addTo(map);
-            }}
-        }});
+{tiles_js}
 
         // Add markers for each IP location
 {markers_html}

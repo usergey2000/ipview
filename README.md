@@ -88,14 +88,20 @@ rate-limit headers) and **all cache requests/responses**.
 
 ### Map tiles
 
-The interactive maps use OpenStreetMap tiles in accordance with the
-[OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/):
-proper attribution, an identifiable app with a contact in the attribution
-bar, and — if OSM refuses tiles on your network (common for data centers)
-— a fallback to CARTO basemaps with the required attributions. The
-attribution contact defaults to the `admin@example.com` placeholder (per
-the project anonymization rules); pass your own contact when generating
-pages for others.
+Basemap providers are **probed at page-generation time** and only the ones
+that actually serve real tiles from the current network are embedded —
+needed because OSM serves its "Access blocked" placeholder image with
+HTTP 200, which triggers no client-side error. Per the
+[OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/),
+only providers that allow this usage are used, with proper attribution and
+an identifiable app (with contact) in the attribution bar. Current
+candidates: **OpenTopoMap** (non-commercial, CC-BY-SA; works on this
+cluster) and **OpenStreetMap** standard tiles (work on many home
+networks; refused on this cluster). If a provider fails at runtime the
+next one is tried; if none are reachable the page still shows all
+markers/popups without a basemap. The attribution contact defaults to the
+`admin@example.com` placeholder (per the project anonymization rules);
+pass your own contact when generating pages for others.
 
 ## system_shield.sh — iptables intruder blocker
 

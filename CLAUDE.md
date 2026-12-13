@@ -85,8 +85,11 @@ Operational bash script (DenyHosts wrapper): extracts SSH intruders from
 debug|info|warning|error). At `info` level the log records all ip-api.com
 and cache requests/responses. Geolocation order: `ipstorage` cache ->
 MaxMind (if a DB is available) -> ip-api.com fallback (responses cached).
-Map tiles follow the OSM tile usage policy, with a CARTO basemap fallback
-when OSM refuses tiles.
+Map tiles: providers are probed at generation time (OSM serves its
+"Access blocked" placeholder with HTTP 200, so client-side tileerror
+fallbacks alone are insufficient); only providers that allow this usage
+per the OSM tile usage policy are embedded (OpenTopoMap, then OSM), with
+attribution + app contact, and a runtime fallback chain.
 
 ## Configuration
 
