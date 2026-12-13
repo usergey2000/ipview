@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- CLAUDE.md commit rules: **exception added** — real blocked-IP addresses
+  (intruder IPs from DROP entries) are **not** anonymized; they stay as-is
+  in committed logs, samples and maps.
 - CLAUDE.md commit rules: anonymization is now required for **all committed
   files** (real logins, usernames, names, e-mails, phone numbers, real IPs,
   host-specific paths/accounts → neutral placeholders), and every anonymized

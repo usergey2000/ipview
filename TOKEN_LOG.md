@@ -39,6 +39,14 @@ CLI JSON output or `/cost`.
 - **Files modified**: `CLAUDE.md`, `system_shield.sh`, `CHANGELOG.md`,
   this file.
 - **Approx. size**: ~3k input tokens, ~3k output tokens. Estimates only.
-- **Follow-ups**: `ipt-example.log` and the committed map HTMLs
-  (`ip_map.html`, `ipt-example-map.html`) still contain real IPs —
-  anonymize and re-render before the new rule is considered fully applied.
+- **Follow-ups**: none — real blocked-IPs are kept per the exception added
+  to the commit rules the same day (see entry below).
+
+## 2026-12-13 15:05 — commit-rule exception for blocked-IPs
+
+- **Model**: qwen3.8:27b (Claude Code session)
+- **Task**: add exception to CLAUDE.md commit rules — do not anonymize real
+  blocked-IP addresses.
+- **Files modified**: `CLAUDE.md`, `CHANGELOG.md`, this file.
+- **Approx. size**: ~2k input tokens, ~1.5k output tokens. Estimates only.
+- **Follow-ups**: none.

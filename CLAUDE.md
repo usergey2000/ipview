@@ -89,9 +89,12 @@ All gitignored / **never committed**.
 
 - Document all notable changes and git commits in `CHANGELOG.md`
 - **Anonymize all sensitive information in ALL committed files** — never
-  commit real logins, usernames, real names, e-mails, phone numbers, real IP
-  addresses, or host-specific paths/accounts. Replace them with neutral
-  placeholders (e.g. `admin@example.com`, `192.0.2.1`, `admin`).
+  commit real logins, usernames, real names, e-mails, phone numbers, or
+  host-specific paths/accounts. Replace them with neutral placeholders
+  (e.g. `admin@example.com`, `admin`).
+  **Exception: do NOT anonymize real blocked-IP addresses** (intruder IPs
+  from blocked/DROP entries) — they are the core data of this project and
+  stay as-is in committed logs, samples and maps.
 - **Every anonymized file must carry a comment** explaining what was changed:
   which values were replaced with placeholders and why (reference this rule)
 - **Do not deploy**. Deployment is the user's action; only do it when the user explicitly instructs it for a specific change
