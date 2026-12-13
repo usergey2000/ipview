@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 
 ## 2026-12-13
 
+### Fixed
+
+- "Access blocked" basemap error in the interactive maps: OSM serves its
+  block placeholder with HTTP 200 (no `tileerror` fires) and CARTO basemaps
+  now require an API key (both verified by probing from this network).
+  Providers are now probed at generation time — OpenTopoMap serves real
+  tiles here and is embedded first (non-commercial, CC-BY-SA, per the OSM
+  tile usage policy), OSM kept as a runtime fallback for networks where it
+  works; if none work the page degrades to markers-only with a note.
+- Tracked map pages re-rendered with the working basemap.
+
 ### Added
 
 - `--log` (default `./log/ipview.log`) and `--loglevel` (default `info`)

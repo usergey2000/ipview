@@ -2,7 +2,8 @@
 <!-- Rendered 2026-12-13 from the inputdata/ samples (anonymized per
      CLAUDE.md Development Rules; real blocked-IPs kept per the stated
      exception). Geolocation: ipstorage cache -> MaxMind -> ip-api.com.
-     Tiles follow the OSM tile usage policy (CARTO basemap fallback). -->
+     Basemap probed at generation (OpenTopoMap primary per the OSM
+     tile usage policy; OSM refused on this network). -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -38,34 +39,42 @@
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
             crossorigin=""></script>
     <script>
-        // Tile usage per the OSM tile usage policy
-        // (https://operations.osmfoundation.org/policies/tiles/): proper
-        // attribution, an identifiable app with contact, and a fallback to
-        // a provider that permits this usage if OSM refuses tiles here.
-        var ATTR_OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-        var APP_NOTE = ' | ipview - local firewall analysis (contact: admin@example.com)';
-
+        // Basemap tiles: probed at generation time, so only providers that
+        // actually serve real tiles from this network are embedded (OSM
+        // serves its "Access blocked" placeholder with HTTP 200, which
+        // fires no tileerror). Per the OSM tile usage policy
+        // (https://operations.osmfoundation.org/policies/tiles/) only
+        // providers that allow this usage are used, with attribution and
+        // app contact always visible; the next provider is tried if one
+        // fails at runtime.
         // Initialize map centered on the IP locations
         var map = L.map('map').setView([33.643505, 61.948701625], 2);
+        var TILES = [{"url": "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", "attribution": "&copy; <a href=\"https://www.opentopomap.org\">OpenTopoMap</a> (CC-BY-SA) | data &copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors | ipview - local firewall analysis (contact: admin@example.com)", "maxZoom": 17}];
+        var tileIdx = 0;
+        function addTiles(i) {
+            if (i >= TILES.length) { return; }
+            var t = L.tileLayer(TILES[i].url, {
+                attribution: TILES[i].attribution,
+                maxZoom: TILES[i].maxZoom,
+                noWrap: false
+            }).addTo(map);
+            t.on('tileerror', function () {
+                if (map.hasLayer(t) && tileIdx === i) {
+                    t.remove();
+                    tileIdx = i + 1;
+                    addTiles(tileIdx);
+                }
+            });
+        }
+        if (TILES.length === 0) {
+            document.getElementById('map').style.background = '#eef3f8';
+            var note = document.createElement('div');
+            note.style.cssText = 'position:fixed;top:8px;left:8px;z-index:1000;background:#fff;padding:6px 10px;font:12px Arial,sans-serif;border:1px solid #999;max-width:340px';
+            note.textContent = 'No basemap available (tile servers unreachable at generation time). IP markers and popups still work.';
+            document.body.appendChild(note);
+        }
+        addTiles(0);
 
-        // OpenStreetMap tiles (primary source)
-        var osmTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: ATTR_OSM + APP_NOTE,
-            maxZoom: 19,
-            noWrap: false
-        }).addTo(map);
-
-        // Compliant fallback if OSM tiles are refused on this network
-        osmTiles.on('tileerror', function () {
-            if (map.hasLayer(osmTiles) && !window.__ipviewTileFallback) {
-                window.__ipviewTileFallback = true;
-                osmTiles.remove();
-                L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-                    attribution: ATTR_OSM + ' &copy; <a href="https://carto.com/attributions">CARTO</a> (fallback per OSM tile policy)' + APP_NOTE,
-                    maxZoom: 20
-                }).addTo(map);
-            }
-        });
 
         // Add markers for each IP location
         L.marker([23.746, 90.382])

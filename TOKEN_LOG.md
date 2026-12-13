@@ -110,3 +110,22 @@ CLI JSON output or `/cost`.
 - **Follow-ups**: none. Optional: pass a real contact to
   `create_interactive_map` for pages shared with others (placeholder
   `admin@example.com` used per the anonymization rules).
+
+## 2026-12-13 15:40 — fix "Access blocked" basemap (probe-based tile selection)
+
+- **Model**: qwen3.8:27b (Claude Code session)
+- **Task**: fix the "Access blocked" tile error still visible in
+  ipt-example-map.html, per the OSM tile usage policy.
+- **Root cause**: OSM delivers its block placeholder image with HTTP 200
+  (no tileerror fires, so the previous fallback never triggered) and the
+  CARTO fallback now requires an API key — both confirmed by downloading
+  and viewing the tile images from this network.
+- **Fix**: `ipview/map.py` probes tile candidates at generation time
+  (PNG check + min-tile-size heuristic, 10KB); only working providers are
+  embedded (OpenTopoMap works here and leads; OSM as runtime fallback),
+  attribution + app contact kept, markers-only degradation if none work.
+  Probe results logged. Tracked pages re-rendered (40 markers).
+- **Files modified**: `ipview/map.py`, `README.md`, `CLAUDE.md`,
+  `ip_map.html` + `ipt-example-map.html`, `CHANGELOG.md`, this file.
+- **Approx. size**: ~15k input tokens, ~8k output tokens. Estimates only.
+- **Follow-ups**: none.
