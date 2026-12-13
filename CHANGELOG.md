@@ -6,6 +6,19 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- `--log` (default `./log/ipview.log`) and `--loglevel` (default `info`)
+  CLI options; at `info` level all ip-api.com requests/responses (incl.
+  X-Rl/X-Ttl rate-limit headers) and all cache requests/responses are
+  logged. Geolocation now resolves: `ipstorage` cache -> MaxMind (if a DB
+  is available, e.g. `/usr/share/GeoIP/GeoLite2-City.mmdb`) -> ip-api.com
+  fallback (new `ipview/geoapi.py`; responses cached). `ipview/geo.py`
+  gains `resolve_locations()`; `storage.py` gains `store_geo_results()`
+  plus cache request/response logging.
+- OSM tile usage policy compliance for the interactive maps (fixes the
+  "App is not following the tile usage policy" tile error): app
+  identification + contact in the attribution, descriptive meta tag, and
+  a CARTO basemap fallback when OSM tiles are refused.
+- Tracked map pages re-rendered with the tile-policy fix (40 markers).
 - `ipview/storage.py`: SQLite cache under `ipstorage/ipstorage.db`
   (gitignored, `IPSTORAGE_DB` env override) with `blocked_ips` and
   `geo_cache` tables; renders now read cached geolocation first and only

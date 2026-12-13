@@ -84,5 +84,29 @@ CLI JSON output or `/cost`.
   call (X-Rl=14, X-Ttl=60); render #2 → 40 cache hits, 0 API calls; DB
   holds 40 `blocked_ips` + 40 `geo_cache` rows; both pages identical.
 - **Approx. size**: ~15k input tokens, ~8k output tokens. Estimates only.
-- **Follow-ups**: none. Optional: fold the ip-api fallback + cache into
-  `ipview/geo.py`/`main.py` so `python3 -m ipview` itself uses the cache.
+- **Follow-ups**: (done next) folded the ip-api fallback + cache into the
+  CLI, plus logging options and the OSM tile-policy fix.
+
+## 2026-12-13 15:35 — --log/--loglevel, CLI geolocation chain, OSM tile policy
+
+- **Model**: qwen3.8:27b (Claude Code session)
+- **Task**: add `--log` (default `./log/ipview.log`) and `--loglevel`
+  (default `info`); at `info` log all ip-api.com and cache
+  requests/responses; test; fix the "App is not following the tile usage
+  policy" error in the output HTML per
+  https://operations.osmfoundation.org/policies/tiles/; re-render tracked
+  pages.
+- **Files modified**: `ipview/main.py`, `ipview/geo.py`,
+  `ipview/geoapi.py` (new), `ipview/storage.py`, `ipview/map.py`,
+  `.gitignore` (`log/`), `README.md`, `CLAUDE.md`, `ip_map.html` +
+  `ipt-example-map.html` (re-rendered), `CHANGELOG.md`, this file.
+- **Verification**: info log shows cache + ip-api REQUEST/RESPONSE lines
+  (X-Rl=14/X-Ttl=60); `--loglevel warning` -> 0 lines; custom `--log` +
+  `debug` -> raw data logged; `--loglevel error` logs failures; tile
+  policy JS verified in rendered HTML (40 markers, OSM primary + CARTO
+  fallback, no leaked braces); MaxMind DB found at
+  `/usr/share/GeoIP/GeoLite2-City.mmdb` (cache -> MaxMind -> ip-api).
+- **Approx. size**: ~25k input tokens, ~12k output tokens. Estimates only.
+- **Follow-ups**: none. Optional: pass a real contact to
+  `create_interactive_map` for pages shared with others (placeholder
+  `admin@example.com` used per the anonymization rules).
