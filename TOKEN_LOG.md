@@ -67,6 +67,22 @@ CLI JSON output or `/cost`.
 - **Verification**: collector parses exactly the 40 blocked IPs from
   `inputdata/*`, no placeholder leakage; PII grep clean.
 - **Approx. size**: ~20k input tokens, ~10k output tokens. Estimates only.
-- **Follow-ups**: none. Optional: re-render tracked map pages
-  (`ip_map.html`, `ipt-example-map.html`) from `inputdata/*` as a
-  separate pipeline commit.
+- **Follow-ups**: (done next) re-render tracked map pages.
+
+## 2026-12-13 15:25 — re-render tracked maps + ipstorage cache
+
+- **Model**: qwen3.8:27b (Claude Code session)
+- **Task**: re-render tracked map pages from `inputdata/*` as a separate
+  commit; cache blocked IPs + ip-api.com responses in a local SQLite
+  database under `ipstorage/`; respect ip-api.com rate limits via
+  X-Rl/X-Ttl response headers.
+- **Files modified**: `ipview/storage.py` (new), `ipstorage/README.md`
+  (new), `.gitignore`, `CLAUDE.md`, `ip_map.html` +
+  `ipt-example-map.html` (re-rendered, 40 markers), `CHANGELOG.md`,
+  this file.
+- **Verification**: render #1 → 40/40 geolocated with one batched API
+  call (X-Rl=14, X-Ttl=60); render #2 → 40 cache hits, 0 API calls; DB
+  holds 40 `blocked_ips` + 40 `geo_cache` rows; both pages identical.
+- **Approx. size**: ~15k input tokens, ~8k output tokens. Estimates only.
+- **Follow-ups**: none. Optional: fold the ip-api fallback + cache into
+  `ipview/geo.py`/`main.py` so `python3 -m ipview` itself uses the cache.

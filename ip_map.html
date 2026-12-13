@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!-- Rendered 2026-12-13 from the inputdata/ samples (anonymized per
+     CLAUDE.md Development Rules; real blocked-IPs kept per the stated
+     exception). Geolocation via ip-api.com (no MaxMind license on host). -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blocked IP Locations</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+          crossorigin=""/>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+        #map {
+            height: 100vh;
+            width: 100%;
+        }
+        .leaflet-popup-content {
+            margin: 0;
+            line-height: 1.5;
+        }
+        .leaflet-popup-content-wrapper {
+            background-color: #fff;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
+    <script>
+        // Initialize map centered on the IP locations
+        var map = L.map('map').setView([33.27497, 62.001394125000004], 2);
+
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 18,
+            noWrap: false
+        }).addTo(map);
+
+        // Add markers for each IP location
+        L.marker([23.746, 90.382])
+            .addTo(map)
+            .bindPopup("<b>103.60.175.192</b><br>Bangladesh, Dhaka<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([23.746, 90.382])
+            .addTo(map)
+            .bindPopup("<b>103.60.175.196</b><br>Bangladesh, Dhaka<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([12.9753, 77.591])
+            .addTo(map)
+            .bindPopup("<b>106.222.201.38</b><br>India, Bengaluru<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([12.9753, 77.591])
+            .addTo(map)
+            .bindPopup("<b>106.51.72.246</b><br>India, Bengaluru<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([39.9042, 116.407])
+            .addTo(map)
+            .bindPopup("<b>115.191.21.250</b><br>China, Beijing<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([39.9042, 116.407])
+            .addTo(map)
+            .bindPopup("<b>115.191.23.165</b><br>China, Beijing<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([39.9042, 116.407])
+            .addTo(map)
+            .bindPopup("<b>115.191.40.54</b><br>China, Beijing<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([39.8689, 116.642])
+            .addTo(map)
+            .bindPopup("<b>116.153.81.58</b><br>China, Nanchang<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([12.9753, 77.591])
+            .addTo(map)
+            .bindPopup("<b>117.242.253.98</b><br>India, Bengaluru<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([37.5729, 126.9428])
+            .addTo(map)
+            .bindPopup("<b>118.33.64.18</b><br>South Korea, Seodaemun-gu<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([39.911, 116.395])
+            .addTo(map)
+            .bindPopup("<b>120.48.110.204</b><br>China, Beijing<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([34.7058, 135.4931])
+            .addTo(map)
+            .bindPopup("<b>133.167.109.222</b><br>Japan, Osaka<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([39.9794, 116.338])
+            .addTo(map)
+            .bindPopup("<b>14.103.45.20</b><br>China, Haidian<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([39.4426, 9.01395])
+            .addTo(map)
+            .bindPopup("<b>151.59.152.122</b><br>Italy, Nuraminis<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([21.0278, 105.834])
+            .addTo(map)
+            .bindPopup("<b>157.66.47.161</b><br>Vietnam, Hanoi<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([1.2897, 103.8501])
+            .addTo(map)
+            .bindPopup("<b>158.178.224.98</b><br>Singapore, Singapore<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([28.9834, 77.706])
+            .addTo(map)
+            .bindPopup("<b>171.76.110.135</b><br>India, Meerut<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([22.3193, 114.1693])
+            .addTo(map)
+            .bindPopup("<b>177.201.231.74</b><br>Hong Kong, Hong Kong<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([52.2299, 21.0093])
+            .addTo(map)
+            .bindPopup("<b>177.202.76.159</b><br>Poland, Warsaw<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([23.1317, 113.266])
+            .addTo(map)
+            .bindPopup("<b>183.236.25.214</b><br>China, Guangzhou<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([48.9742, 8.1851])
+            .addTo(map)
+            .bindPopup("<b>185.176.253.118</b><br>France, Lauterbourg<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([60.1719, 24.9347])
+            .addTo(map)
+            .bindPopup("<b>195.226.92.4</b><br>Finland, Helsinki<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([51.1876, 71.4491])
+            .addTo(map)
+            .bindPopup("<b>2.27.131.111</b><br>Kazakhstan, Astana<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([18.5144, 73.864235])
+            .addTo(map)
+            .bindPopup("<b>20.244.9.148</b><br>India, Pune<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([35.0185, 126.795])
+            .addTo(map)
+            .bindPopup("<b>211.251.245.88</b><br>South Korea, Naju<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([43.4631, 11.8783])
+            .addTo(map)
+            .bindPopup("<b>212.237.13.252</b><br>Italy, Arezzo<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([1.3048, 103.8622])
+            .addTo(map)
+            .bindPopup("<b>35.187.231.181</b><br>Singapore, Singapore<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([50.9009, 4.4855])
+            .addTo(map)
+            .bindPopup("<b>35.210.61.208</b><br>Belgium, Brussels<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([51.5123, -0.0909])
+            .addTo(map)
+            .bindPopup("<b>35.234.136.205</b><br>United Kingdom, London<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([23.1317, 113.266])
+            .addTo(map)
+            .bindPopup("<b>36.133.163.5</b><br>China, Guangzhou<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([49.4527, 11.0783])
+            .addTo(map)
+            .bindPopup("<b>45.132.246.196</b><br>Germany, Nuremberg<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([19.0748, 72.8856])
+            .addTo(map)
+            .bindPopup("<b>49.248.223.6</b><br>India, Mumbai<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([-23.4418, -46.9157])
+            .addTo(map)
+            .bindPopup("<b>5.188.225.59</b><br>Brazil, Santana de Parnaíba<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([39.0469, -77.4903])
+            .addTo(map)
+            .bindPopup("<b>50.6.200.152</b><br>United States, Ashburn<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([39.0469, -77.4903])
+            .addTo(map)
+            .bindPopup("<b>50.6.202.250</b><br>United States, Ashburn<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([38.1069, 127.9831])
+            .addTo(map)
+            .bindPopup("<b>59.152.168.184</b><br>South Korea, Yanggu<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([48.8575, 2.35138])
+            .addTo(map)
+            .bindPopup("<b>77.239.124.161</b><br>France, Paris<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([48.8575, 2.35138])
+            .addTo(map)
+            .bindPopup("<b>77.239.124.33</b><br>France, Paris<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([48.8575, 2.35138])
+            .addTo(map)
+            .bindPopup("<b>77.239.124.65</b><br>France, Paris<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+        L.marker([52.3676, 4.90414])
+            .addTo(map)
+            .bindPopup("<b>80.94.92.73</b><br>The Netherlands, Amsterdam<br><b>Timestamp:</b> 2026-12-13 14:26:44<br><b>Count:</b> 1 occurrence");
+    </script>
+</body>
+</html>

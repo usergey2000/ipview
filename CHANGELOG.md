@@ -6,6 +6,15 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- `ipview/storage.py`: SQLite cache under `ipstorage/ipstorage.db`
+  (gitignored, `IPSTORAGE_DB` env override) with `blocked_ips` and
+  `geo_cache` tables; renders now read cached geolocation first and only
+  query ip-api.com for missing IPs (honoring the X-Rl/X-Ttl rate-limit
+  response headers).
+- `ipstorage/` folder added (`README.md` tracked, `.db` gitignored).
+- Tracked map pages (`ip_map.html`, `ipt-example-map.html`) re-rendered
+  from `inputdata/` samples: 40 markers, 40/40 geolocated, provenance
+  comment added.
 - `inputdata/` folder added to the project as the committed input-data
   location (replaces the former `logdir` symlink, which was removed):
   - `iptables.orig` — base firewall config (no blocked IPs)
