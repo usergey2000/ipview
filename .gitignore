@@ -33,3 +33,6 @@ venv.bak/
 .cache/
 .pytest_cache/
 .coverage
+
+# Operational script — contains host-specific PII (admin e-mail, author contact), never commit
+system_shield.sh

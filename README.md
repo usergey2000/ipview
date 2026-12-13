@@ -62,3 +62,68 @@ Set the path via environment variable or command line:
 export GEOIP_DB_PATH=/path/to/GeoLite2-City.mmdb
 python3 -m ipview --geo-db /path/to/GeoLite2-City.mmdb
 ```
+
+## system_shield.sh — iptables intruder blocker
+
+A companion operational script that works with DenyHosts: it reads the SSH
+intruders DenyHosts has listed in `/etc/hosts.deny` and adds `iptables` DROP
+rules for them. ipview can then map the resulting blocked IPs (see the `logdir`
+symlink → `/etc/sysconfig/iptables_bkp`).
+
+> The script is intentionally **not committed** to git: it contains
+> host-specific PII (admin e-mail, author contact) and is kept locally.
+
+### How it works
+
+1. Backs up the current iptables config to `$IPBKPDIR`
+   (`iptables_<host>_bkp`, `iptables_<host>_last`).
+2. Extracts intruder IPs from the `sshd:` / `Deny` lines of `/etc/hosts.deny`.
+3. Splices `-A RH-Firewall-1-INPUT -s <ip> -j DROP` rules into the base config
+   (`/etc/sysconfig/iptables.<host>.orig`) right before the
+   `default-acesss-rules` signature line.
+4. Validates the result with `iptables-restore --test` **before** applying.
+5. Restarts the `iptables` service; on failure the previous config is kept
+   and a critical e-mail is sent.
+6. E-mails the admin when the number of blocked attackers reaches the
+   threshold.
+
+### Usage
+
+```bash
+# defaults: backups in /home/admin/ipTBlogs
+sudo ./system_shield.sh
+
+# custom backup directory (IPBKPDIR)
+sudo ./system_shield.sh -d /path/to/backups
+
+# all options
+sudo ./system_shield.sh -d /var/lib/ipt-bkp -e admin@example.com -t 500 -i /etc/sysconfig/iptables
+
+# help
+sudo ./system_shield.sh -h
+```
+
+| Option | Sets | Default |
+|--------|------|---------|
+| `-d DIR` | `IPBKPDIR` — where iptables backups are stored | `/home/admin/ipTBlogs` |
+| `-e ADDR` | `EMAIL` — alert recipient | site admin address (see script) |
+| `-t NUM` | `ATTEMPT_THRH` — alert threshold (new attackers) | `500` |
+| `-i FILE` | `IPTABLES` — config file to update | `/etc/sysconfig/iptables` |
+| `-h` | show help | |
+
+Environment variables `IPBKPDIR`, `EMAIL`, `ATTEMPT_THRH` and `IPTABLES` are
+honored when the matching flag is not given (flag > environment > default).
+
+### Requirements / dependencies
+
+- **OS**: RHEL/CentOS — uses `/etc/sysconfig/iptables` and `service iptables`
+  (on systemd hosts, replace `service iptables restart` with
+  `systemctl restart iptables`)
+- **Runs as**: root (modifies the firewall)
+- **Packages**: `iptables` (provides `iptables-restore --test`), `mailx`
+  (alert e-mails)
+- **Tools**: bash, coreutils, grep, awk, sed, sort, uniq, wc, head, tail
+- **Input**:
+  - `/etc/hosts.deny` with `sshd: <ip>` entries written by DenyHosts
+  - `/etc/sysconfig/iptables.<host>.orig` base config containing the
+    `default-acesss-rules` signature line

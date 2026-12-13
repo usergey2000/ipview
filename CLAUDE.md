@@ -39,7 +39,65 @@ ipview/
 │   ├── geo.py         # Geolocate IPs using MaxMind GeoIP
 │   ├── map.py         # Generate PNG and HTML maps
 │   └── main.py        # CLI entry point
-├── ipt.log            # Sample iptables config (not actual log data)
+├── ipt-example.log    # Sample iptables config (not actual log data)
+├── system_shield.sh   # Operational iptables intruder blocker (local only, never commit)
+├── logdir -> /etc/sysconfig/iptables_bkp
 ├── requirements.txt   # Python dependencies
 └── pyproject.toml     # Package configuration
 ```
+
+## Companion script: system_shield.sh
+
+Operational bash script (DenyHosts wrapper): extracts SSH intruders from
+`/etc/hosts.deny` and adds iptables DROP rules for them, with backup +
+`iptables-restore --test` validation before applying.
+
+- **Never commit** — it contains host-specific PII (admin e-mail, author
+  contact). Same rule as log files.
+- Options: `-d IPBKPDIR` (backup dir, default `/home/admin/ipTBlogs`),
+  `-e EMAIL`, `-t THRESHOLD` (default 500), `-i IPTABLES_FILE`, `-h`.
+  Env vars `IPBKPDIR`, `EMAIL`, `ATTEMPT_THRH`, `IPTABLES` are honored when
+  the matching flag is not given.
+- Dependencies: bash, coreutils, grep/awk/sed/sort/uniq, `iptables`
+  (`iptables-restore --test`), `mailx`, `service iptables` (RHEL/CentOS),
+  root privileges, DenyHosts-populated `/etc/hosts.deny`, and a base config
+  `/etc/sysconfig/iptables.<host>.orig` containing the `default-acesss-rules`
+  signature.
+- ipview consumes the results: `logdir` → `/etc/sysconfig/iptables_bkp`
+  feeds the blocked-IP map.
+
+## Key Architecture
+
+## Commands
+
+### Command-line options
+
+## Configuration
+
+## Log filenames
+
+All gitignored / **never committed**.
+
+## Important
+
+- **Do not commit test folders**
+- **Do not commit log folders**
+
+## Development Rules
+
+- Document all notable changes and git commits in `CHANGELOG.md`
+- **Do not deploy**. Deployment is the user's action; only do it when the user explicitly instructs it for a specific change
+
+## Testing
+
+- anonymyze any committed output reports — **never commit real logins, usernames, real names, e-mails**.
+
+## Working with Claude Code
+
+- Don't pester the user. Never ask for confirmation on technical actions. The user provides the specifications and expects a result.
+- Creating files, running tests, making commits, refactoring, choosing an approach—all of these are your decisions. Deploying to production is not (see Development Rules).
+- Commit incrementally: generator/fix commits separately from fresh pipeline renders of the tracked output pages.
+
+## Token & Activity Tracking
+- After completing any major task, append a timestamped entry to `TOKEN_LOG.md` summarizing the model used, files modified, approximate prompt/output size, and remaining follow-up steps
+- Note: Do not fabricate exact API token counts unless reading them from CLI JSON output or `/cost`.
