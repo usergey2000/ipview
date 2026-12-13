@@ -1,6 +1,14 @@
 #!/bin/bash
 #
 #Created 01.05.2024 by S. Uzunyan
+#
+#ANONYMIZED (per CLAUDE.md "Development Rules": all committed files must be
+#anonymized):
+#  - The default alert e-mail below was replaced with the placeholder
+#    admin@example.com (original: the site admin e-mail). On live systems set
+#    the real recipient with -e ADDR or the EMAIL environment variable.
+#  - The author's e-mail contact was removed from the "Created" line above.
+#
 #A wrapper to denyhostt software, relyes on the denyhost policies
 #Searches for wanna-be intruders in /etc/hosts.deny and block them with iptables
 #Note!!! : script is about to directly change /etc/sysconfig/iptables file

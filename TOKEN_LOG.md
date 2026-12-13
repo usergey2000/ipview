@@ -28,3 +28,17 @@ CLI JSON output or `/cost`.
 - **Approx. size**: ~4k input tokens, ~3k output tokens. Estimates only.
 - **Follow-ups**: live deployments must pass `-e` / `EMAIL` with the real
   recipient since the committed default is a placeholder.
+
+## 2026-12-13 14:35 — anonymization commit rules + per-file comment
+
+- **Model**: qwen3.8:27b (Claude Code session)
+- **Task**: extend CLAUDE.md commit rules (anonymize all sensitive info in
+  ALL committed files; every anonymized file must carry a comment
+  explaining the change); added the required comment to
+  `system_shield.sh`.
+- **Files modified**: `CLAUDE.md`, `system_shield.sh`, `CHANGELOG.md`,
+  this file.
+- **Approx. size**: ~3k input tokens, ~3k output tokens. Estimates only.
+- **Follow-ups**: `ipt-example.log` and the committed map HTMLs
+  (`ip_map.html`, `ipt-example-map.html`) still contain real IPs —
+  anonymize and re-render before the new rule is considered fully applied.

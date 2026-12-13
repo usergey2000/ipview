@@ -6,6 +6,15 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- CLAUDE.md commit rules: anonymization is now required for **all committed
+  files** (real logins, usernames, names, e-mails, phone numbers, real IPs,
+  host-specific paths/accounts → neutral placeholders), and every anonymized
+  file must carry a comment explaining what was changed.
+- `system_shield.sh`: added the required `ANONYMIZED` comment documenting
+  the e-mail placeholders (default `EMAIL` and the author contact line).
+
+### Changed (earlier today)
+
 - `system_shield.sh` anonymized and committed: default `EMAIL` is now the
   placeholder `admin@example.com` (override with `-e` / `EMAIL` on live
   systems) and the author e-mail was removed from the header. Removed the

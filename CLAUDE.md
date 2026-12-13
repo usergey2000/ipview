@@ -52,10 +52,10 @@ Operational bash script (DenyHosts wrapper): extracts SSH intruders from
 `/etc/hosts.deny` and adds iptables DROP rules for them, with backup +
 `iptables-restore --test` validation before applying.
 
-- **Committed in anonymized form** — real e-mails are replaced with
-  `example.com` placeholders. Do not re-introduce real e-mails, logins, names
-  or e-mail addresses into the committed version; local working copies may
-  carry site-specific values.
+- **Committed in anonymized form** — see the `ANONYMIZED` comment at the top
+  of the file, which documents exactly what was replaced. Do not
+  re-introduce real e-mails, logins, names or other sensitive values into the
+  committed version; local working copies may carry site-specific values.
 - Options: `-d IPBKPDIR` (backup dir, default `/home/admin/ipTBlogs`),
   `-e EMAIL`, `-t THRESHOLD` (default 500), `-i IPTABLES_FILE`, `-h`.
   Env vars `IPBKPDIR`, `EMAIL`, `ATTEMPT_THRH`, `IPTABLES` are honored when
@@ -88,11 +88,18 @@ All gitignored / **never committed**.
 ## Development Rules
 
 - Document all notable changes and git commits in `CHANGELOG.md`
+- **Anonymize all sensitive information in ALL committed files** — never
+  commit real logins, usernames, real names, e-mails, phone numbers, real IP
+  addresses, or host-specific paths/accounts. Replace them with neutral
+  placeholders (e.g. `admin@example.com`, `192.0.2.1`, `admin`).
+- **Every anonymized file must carry a comment** explaining what was changed:
+  which values were replaced with placeholders and why (reference this rule)
 - **Do not deploy**. Deployment is the user's action; only do it when the user explicitly instructs it for a specific change
 
 ## Testing
 
-- anonymyze any committed output reports — **never commit real logins, usernames, real names, e-mails**.
+- Test outputs / reports are committed only after anonymization per the
+  Development Rules above (the required per-file comment included)
 
 ## Working with Claude Code
 
