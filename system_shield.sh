@@ -105,7 +105,7 @@ if [ -f  $SHIELD_RPFILE ];  then /bin/rm -f $SHIELD_RPFILE; fi
 
 touch  $SHIELD_LOGFILE
 if [ ! -d "$IPBKPDIR" ]; then /bin/mkdir -p "$IPBKPDIR"; fi
-#IPTABLES_BASE holds the current working metis filtering rules
+#IPTABLES_BASE holds the current working site filtering rules
 IPTABLES_BASE="/etc/sysconfig/iptables.${HNAME}.orig"
 IPTABLES_LAST="$IPBKPDIR/iptables_${HNAME}_last"
 IPTABLES_BKP="$IPBKPDIR/iptables_${HNAME}_bkp"

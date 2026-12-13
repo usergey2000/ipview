@@ -41,7 +41,9 @@ ipview/
 │   └── main.py        # CLI entry point
 ├── ipt-example.log    # Sample iptables config (not actual log data)
 ├── system_shield.sh   # Operational iptables intruder blocker (committed anonymized)
-├── logdir -> /etc/sysconfig/iptables_bkp
+├── inputdata/         # Committed input samples (anonymized, real blocked-IPs kept)
+│   ├── iptables.orig  # Base firewall config (no blocked IPs)
+│   └── iptables_bkp   # Backup config incl. real blocked-IPs DROP block
 ├── requirements.txt   # Python dependencies
 └── pyproject.toml     # Package configuration
 ```
@@ -65,8 +67,8 @@ Operational bash script (DenyHosts wrapper): extracts SSH intruders from
   root privileges, DenyHosts-populated `/etc/hosts.deny`, and a base config
   `/etc/sysconfig/iptables.<host>.orig` containing the `default-acesss-rules`
   signature.
-- ipview consumes the results: `logdir` → `/etc/sysconfig/iptables_bkp`
-  feeds the blocked-IP map.
+- ipview consumes the results: configs are copied into `inputdata/`
+  (anonymized) and mapped with `python3 -m ipview -i "inputdata/*"`.
 
 ## Key Architecture
 
@@ -78,7 +80,10 @@ Operational bash script (DenyHosts wrapper): extracts SSH intruders from
 
 ## Log filenames
 
-All gitignored / **never committed**.
+All gitignored / **never committed** — except the committed samples in
+`inputdata/` (`iptables.orig`, `iptables_bkp`), which are anonymized per the
+Development Rules (real blocked-IPs kept per the exception). Any other raw
+firewall files dropped into `inputdata/` must be anonymized before commit.
 
 ## Important
 

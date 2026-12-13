@@ -50,3 +50,23 @@ CLI JSON output or `/cost`.
 - **Files modified**: `CLAUDE.md`, `CHANGELOG.md`, this file.
 - **Approx. size**: ~2k input tokens, ~1.5k output tokens. Estimates only.
 - **Follow-ups**: none.
+
+## 2026-12-13 14:40 — add inputdata/, anonymize its samples
+
+- **Model**: qwen3.8:27b (Claude Code session)
+- **Task**: add the `inputdata/` folder to the project (replacing the
+  deleted `logdir` symlink) and anonymize `inputdata/*` per the commit
+  rules (placeholder CIDRs 10.100–10.105.x, generic interface/network
+  names, counters [0:0], host name out of the filename; real blocked-IPs
+  kept; ANONYMIZED comment per file). Docs, .gitignore and a docstring
+  example updated.
+- **Files modified**: `inputdata/iptables.orig`, `inputdata/iptables_bkp`
+  (renamed from iptables_metis_bkp), `README.md`, `CLAUDE.md`,
+  `.gitignore`, `ipview/collector.py`, `system_shield.sh`,
+  `CHANGELOG.md`, this file; removed tracked `logdir` symlink.
+- **Verification**: collector parses exactly the 40 blocked IPs from
+  `inputdata/*`, no placeholder leakage; PII grep clean.
+- **Approx. size**: ~20k input tokens, ~10k output tokens. Estimates only.
+- **Follow-ups**: none. Optional: re-render tracked map pages
+  (`ip_map.html`, `ipt-example-map.html`) from `inputdata/*` as a
+  separate pipeline commit.

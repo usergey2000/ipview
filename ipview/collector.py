@@ -37,7 +37,7 @@ def collect_dropped_ips_with_stats(pattern: str) -> Tuple[Dict[str, datetime], D
     """Collect IPs with timestamps and frequency counts from file modification time.
 
     Args:
-        pattern: Glob pattern for log files (e.g., "logdir/*")
+        pattern: Glob pattern for log files (e.g., "inputdata/*")
 
     Returns:
         Tuple of (ip_timestamps, ip_frequencies)

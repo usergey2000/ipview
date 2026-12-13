@@ -33,3 +33,9 @@ venv.bak/
 .cache/
 .pytest_cache/
 .coverage
+
+# inputdata: only the committed anonymized samples are tracked; any other
+# raw firewall files dropped in here stay untracked until anonymized
+inputdata/*
+!inputdata/iptables.orig
+!inputdata/iptables_bkp

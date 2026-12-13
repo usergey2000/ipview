@@ -23,25 +23,36 @@ python3 -m ipview -i ipt-example.log
 # Generate an interactive HTML map from ipt-example.log
 python3 -m ipview -i ipt-example.log --html -o ip_map.html
 
-# Create a symlink to analyze a log directory
-ln -sfn /path/to/logs logdir
-python3 -m ipview
-
-# Specify input pattern and output file
-python3 -m ipview -i "logdir/*" -o map.png
+# Scan the committed input samples in inputdata/
+python3 -m ipview -i "inputdata/*" -o map.png
 
 # Generate an interactive HTML map with zoom/pan (uses file modification time as timestamp)
-python3 -m ipview -i "logdir/*" --html -o map.html
+python3 -m ipview -i "inputdata/*" --html -o map.html
 
 # Generate a density heatmap
-python3 -m ipview -i "logdir/*" --heatmap -o heatmap.png
+python3 -m ipview -i "inputdata/*" --heatmap -o heatmap.png
 
 # Verbose mode
-python3 -m ipview -i "logdir/*" -v
+python3 -m ipview -i "inputdata/*" -v
 
 # Filter by minimum IP appearance frequency (default: 100)
-python3 -m ipview -i "logdir/*" --min-freq 10
+python3 -m ipview -i "inputdata/*" --min-freq 10
+
+# Point ipview at any other directory of firewall files
+python3 -m ipview -i "/path/to/your/firewall/files"
 ```
+
+## Input data
+
+`inputdata/` holds the committed input samples (iptables configs):
+
+- `iptables.orig` — base firewall configuration (no blocked IPs)
+- `iptables_bkp` — backup configuration including a real blocked-IPs DROP block
+
+Both files are anonymized per the project commit rules (see the `ANONYMIZED`
+comment at the top of each file); real blocked-IP addresses are kept as-is per
+the stated exception. Other raw firewall files must be anonymized before
+being committed.
 
 ## IP Frequency Threshold
 
@@ -67,8 +78,9 @@ python3 -m ipview --geo-db /path/to/GeoLite2-City.mmdb
 
 A companion operational script that works with DenyHosts: it reads the SSH
 intruders DenyHosts has listed in `/etc/hosts.deny` and adds `iptables` DROP
-rules for them. ipview can then map the resulting blocked IPs (see the `logdir`
-symlink → `/etc/sysconfig/iptables_bkp`).
+rules for them. ipview can then map the resulting blocked IPs: copy the
+config into `inputdata/` (anonymized — see the Input data section) and run
+`python3 -m ipview -i "inputdata/*"`.
 
 > The committed copy is **anonymized**: the default alert e-mail is
 > `admin@example.com` and the author e-mail is omitted. On a live system, pass

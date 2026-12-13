@@ -1,0 +1,73 @@
+# ANONYMIZED (per CLAUDE.md "Development Rules": all committed files must be
+# anonymized; real blocked-IP addresses are kept as-is per the stated
+# exception):
+#   - internal network CIDRs replaced with placeholder ranges:
+#       10.100.0.0/16 - internal admin net
+#       10.101.0.0/16 - internal fabric net
+#       10.102.0.0/24 - service public net
+#       10.103.0.0/24 - campus public net
+#       10.104.0.0/16 - lab network
+#       10.105.0.0/24 - ldap source net
+#   - network names in comments generalized (no institution/host names)
+#   - interface names replaced with generic ones (eth0, eth1, eth2, bond0)
+#   - packet/byte counters reset to [0:0]
+#
+# Firewall configuration written by system-config-securitylevel
+# Manual customization of this file is not recommended.
+*nat
+:PREROUTING ACCEPT [0:0]
+:INPUT ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+:POSTROUTING ACCEPT [0:0]
+-A POSTROUTING -o eth0 -j MASQUERADE
+COMMIT
+*filter
+:INPUT ACCEPT [0:0]
+:FORWARD ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+:RH-Firewall-1-INPUT - [0:0]
+-A INPUT -j RH-Firewall-1-INPUT
+#For use with bridges
+#eth1 - public, and eth2 - private
+#eth0 - public, bond0 - private
+-A FORWARD -i eth0 -o bond0  -m state --state RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -i bond0 -o eth0  -j ACCEPT
+#
+-A FORWARD -j RH-Firewall-1-INPUT
+-A RH-Firewall-1-INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+-A RH-Firewall-1-INPUT -i lo   -j ACCEPT
+-A RH-Firewall-1-INPUT -p icmp --icmp-type 13 -j DROP
+-A RH-Firewall-1-INPUT -p icmp --icmp-type 14 -j DROP
+-A RH-Firewall-1-INPUT -p icmp -j ACCEPT
+#
+# Allow all connections from "friendly" local networks
+#10.100.0.0/16 - internal admin net, 10.101.0.0/16 - internal fabric net, 10.102.0.0/24 - service public net, 10.103.0.0/24 - campus public net
+-A RH-Firewall-1-INPUT -s  10.103.0.0/24         -j ACCEPT
+-A RH-Firewall-1-INPUT -s  10.100.0.0/16         -j ACCEPT
+-A RH-Firewall-1-INPUT -s  10.102.0.0/24         -j ACCEPT
+-A RH-Firewall-1-INPUT -s  10.101.0.0/16         -j ACCEPT
+#lab network
+-A RH-Firewall-1-INPUT -s  10.104.0.0/16         -j ACCEPT
+#======================================
+#Drop wanna-be intruders (do not edit)
+#=======================================
+#Set default-acesss-rules below
+#=======================================
+#
+-A RH-Firewall-1-INPUT -m state --state NEW  -p tcp -m tcp --dport 22    -j ACCEPT
+-A RH-Firewall-1-INPUT -m state --state NEW  -p tcp -m tcp --dport 80    -j ACCEPT
+-A RH-Firewall-1-INPUT -m state --state NEW  -p tcp -m tcp --dport 443   -j ACCEPT
+#
+#-A RH-Firewall-1-INPUT --source 10.105.0.0/24 -m state --state NEW -m tcp -p tcp --dport 22  -m comment --comment "sshd"   -j ACCEPT
+#-A RH-Firewall-1-INPUT --source 10.0.0.0/8      -m state --state NEW -m tcp -p tcp --dport 22  -m comment --comment "sshd"   -j ACCEPT
+#
+-A RH-Firewall-1-INPUT -m state --state NEW -m tcp -p tcp --dport 389 --source 10.105.0.0/24  -m comment --comment "ldap"   -j ACCEPT
+-A RH-Firewall-1-INPUT -m state --state NEW -m tcp -p tcp --dport 636 --source 10.105.0.0/24 -m comment --comment "ldaps"  -j ACCEPT
+#
+#-A RH-Firewall-1-INPUT -p udp -m udp --dport 8649 --source 10.105.0.0/24   -m comment --comment "ganglia gmond, udp" -j ACCEPT
+#-A RH-Firewall-1-INPUT -p tcp -m tcp --dport 8649 --source 10.0.0.0/8        -m comment --comment "ganglia gmond, tcp" -j ACCEPT
+#-A RH-Firewall-1-INPUT -p udp -m udp --dport 8651 --source 10.105.0.0/24   -m comment --comment "ganglia gmetad, udp" -j ACCEPT
+#-A RH-Firewall-1-INPUT -p tcp -m tcp --dport 8651 --source 10.0.0.0/8        -m comment --comment "ganglia gmetad, tcp" -j ACCEPT
+#
+-A RH-Firewall-1-INPUT -j REJECT --reject-with icmp-host-prohibited
+COMMIT

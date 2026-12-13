@@ -4,8 +4,27 @@ All notable changes to this project are documented here.
 
 ## 2026-12-13
 
+### Added
+
+- `inputdata/` folder added to the project as the committed input-data
+  location (replaces the former `logdir` symlink, which was removed):
+  - `iptables.orig` — base firewall config (no blocked IPs)
+  - `iptables_bkp` — backup config incl. a real blocked-IPs DROP block
+    (40 entries, kept per the exception rule)
+- `.gitignore`: `inputdata/*` ignored except the two committed samples.
+- README: `inputdata/` usage examples and an "Input data" section.
+
 ### Changed
 
+- `inputdata/*` anonymized per the commit rules: internal CIDRs →
+  placeholder ranges (10.100–10.105.x), institution/host names and
+  interface names generalized (eth0/eth1/eth2/bond0), counters reset to
+  `[0:0]`, host name removed from the backup filename; required
+  `ANONYMIZED` comment added to each file; real blocked-IPs kept.
+- `system_shield.sh`: leftover "metis" comment generalized.
+- CLAUDE.md: project structure updated for `inputdata/`; `logdir`
+  references replaced.
+- `ipview/collector.py`: docstring example `logdir/*` → `inputdata/*`.
 - CLAUDE.md commit rules: **exception added** — real blocked-IP addresses
   (intruder IPs from DROP entries) are **not** anonymized; they stay as-is
   in committed logs, samples and maps.
