@@ -39,7 +39,8 @@ ipview/
 │   ├── geo.py         # Geolocation: cache -> MaxMind -> ip-api.com
 │   ├── geoapi.py      # ip-api.com provider (rate-limit backoff, logging)
 │   ├── map.py         # Generate PNG/HTML maps + basemap tile probing
-│   ├── storage.py     # ipstorage SQLite cache (IPs, geo responses, tiles)
+│   ├── storage.py     # ipstorage SQLite cache (IPs, geo responses, tiles, host tags)
+│   ├── hosts.py       # Per-host pages from iptables_<host>_last (IP -> all hosts)
 │   ├── tiles.py       # Local tile cache server (serves/fills the DB)
 │   └── main.py        # CLI entry point
 ├── ipt-example.log    # Sample iptables config (not actual log data)
@@ -85,7 +86,14 @@ Operational bash script (DenyHosts wrapper): extracts SSH intruders from
 `--html`, `--heatmap`, `--geo-db`, `--verbose/-v`, `--start-date` /
 `--end-date` (MM-DD-YYYY), `--min-freq` (default 100), `--log` (default
 `./log/ipview.log`), `--loglevel` (default `info`;
-debug|info|warning|error), `--serve-tiles`, `--tiles-port` (default 8765). At `info` level the log records all ip-api.com
+debug|info|warning|error), `--serve-tiles`, `--tiles-port` (default 8765),
+`--hosts`, `--hosts-dir` (default `/home/admin/ipTBlogs`), `--web-out`
+(default `/var/www/html/pub/ipview`). `--hosts` renders one map page per
+`iptables_<host>_last` file; every IP marker is tagged with ALL hosts that
+blocked it (persisted in the `blocked_ip_hosts` ipstorage table). Note:
+`/home/admin/ipTBlogs` and `/var/www/html` are root-owned — read via a
+local copy / sudo, and writing to the web dir needs the pre-created
+serguei-owned `ipview` subdirectory (or sudo). At `info` level the log records all ip-api.com
 and cache requests/responses. Geolocation order: `ipstorage` cache ->
 MaxMind (if a DB is available) -> ip-api.com fallback (responses cached).
 Map tiles: providers are probed at generation time (OSM serves its

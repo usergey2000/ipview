@@ -6,6 +6,14 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- Per-host map pages: `--hosts` mode (new `ipview/hosts.py`) renders one
+  page per `iptables_<host>_last` file into `--web-out` (default
+  `/var/www/html/pub/ipview`) plus an `index.html`; every IP marker is
+  tagged with ALL hostnames that blocked it (`Hosts:` popup line), and the
+  associations are persisted in the new `blocked_ip_hosts` ipstorage table.
+  `create_interactive_map` gained a generic `ip_tags` parameter.
+- `--hosts-dir` (default `/home/admin/ipTBlogs`) and `--web-out`
+  (default `/var/www/html/pub/ipview`) options.
 - Local basemap tile cache: `tiles` table in `ipstorage/ipstorage.db`;
   generation-time probe tiles are saved there; new `ipview/tiles.py` local
   tile cache server (`--serve-tiles`, `--tiles-port`, default 8765)

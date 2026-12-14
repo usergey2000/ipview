@@ -75,6 +75,21 @@ def main(args: List[str] = None) -> int:
         help='Log level (default: info)'
     )
     parser.add_argument(
+        '--hosts',
+        action='store_true',
+        help='Generate one map page per host from iptables_<host>_last files, tagged with all hosts that blocked each IP'
+    )
+    parser.add_argument(
+        '--hosts-dir',
+        default='/home/admin/ipTBlogs',
+        help='Directory with iptables_<host>_last files (default: /home/admin/ipTBlogs)'
+    )
+    parser.add_argument(
+        '--web-out',
+        default='/var/www/html/pub/ipview',
+        help='Output directory for the per-host pages (default: /var/www/html/pub/ipview)'
+    )
+    parser.add_argument(
         '--serve-tiles',
         action='store_true',
         help='Run the local tile cache server (ipstorage DB) after generating the map'
@@ -99,6 +114,27 @@ def main(args: List[str] = None) -> int:
     root.setLevel(getattr(logging, parsed.loglevel.upper()))
     root.addHandler(handler)
     log.info("logging to %s at level %s", parsed.log, parsed.loglevel)
+
+    if parsed.hosts:
+        from .hosts import render_host_pages
+
+        pages = render_host_pages(
+            parsed.hosts_dir, parsed.web_out,
+            database_path=parsed.geo_db, tiles_port=parsed.tiles_port,
+        )
+        if not pages:
+            log.error("no per-host pages generated")
+            print("No per-host pages generated.", file=sys.stderr)
+            return 1
+        for page in pages:
+            log.info("page saved to: %s", page)
+            print(f"Page saved to: {page}")
+        if parsed.serve_tiles:
+            from .tiles import serve
+
+            print(f"Tile cache server: http://127.0.0.1:{parsed.tiles_port}  (Ctrl-C to stop)")
+            serve(parsed.tiles_port)
+        return 0
 
     # Collect IPs from logs
     if parsed.verbose:

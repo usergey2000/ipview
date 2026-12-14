@@ -228,6 +228,7 @@ def create_interactive_map(
     title: str = 'Blocked IP Locations',
     ip_timestamps: Dict[str, datetime] | None = None,
     ip_frequencies: Dict[str, int] | None = None,
+    ip_tags: Dict[str, str] | None = None,
     contact: str = 'admin@example.com',
     tiles_port: int = 8765
 ) -> str:
@@ -271,9 +272,13 @@ def create_interactive_map(
             count = ip_frequencies[ip]
             frequency_info = f"<br><b>Count:</b> {count} occurrence{'s' if count > 1 else ''}"
 
+        tags_info = ""
+        if ip_tags and ip in ip_tags:
+            tags_info = f"<br><b>Hosts:</b> {ip_tags[ip]}"
+
         marker_html = f"""        L.marker([{lat}, {lon}])
             .addTo(map)
-            .bindPopup("<b>{ip}</b><br>{country}{', ' + city if city else ''}{timestamp_info}{frequency_info}");"""
+            .bindPopup("<b>{ip}</b><br>{country}{', ' + city if city else ''}{timestamp_info}{frequency_info}{tags_info}");"""
         markers.append(marker_html)
 
     markers_html = "\n".join(markers)

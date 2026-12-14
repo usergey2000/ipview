@@ -5,6 +5,9 @@ Local cache (SQLite) for ipview runs.
 - `ipstorage.db` — the database (gitignored, regeneratable):
   - `blocked_ips` — blocked IPs seen in input files (source, first seen,
     count)
+  - `blocked_ip_hosts` — which hosts blocked which IP (ip, host pair),
+    filled in `--hosts` mode; the page "Hosts" tags show ALL hosts that
+    blocked an IP
   - `geo_cache` — geolocation responses keyed by IP (provider, raw JSON,
     fetch time)
   - `tiles` — basemap tile images (provider, z/x/y, PNG blob, source URL,

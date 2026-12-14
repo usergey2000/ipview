@@ -149,3 +149,32 @@ CLI JSON output or `/cost`.
   then served from DB; bogus path 404; DB rows match.
 - **Approx. size**: ~15k input tokens, ~8k output tokens. Estimates only.
 - **Follow-ups**: none.
+
+## 2026-12-13 18:05 — per-host pages with all-hosts tagging
+
+- **Model**: qwen3.8:27b (Claude Code session)
+- **Task**: test using /home/admin/ipTBlogs/iptables_<host>_last files;
+  create one output HTML page per hostname under
+  /var/www/html/pub/ipview; tag blocked cached IPs with the hostnames,
+  using ALL hosts that blocked them.
+- **Implementation**: `ipview/hosts.py` (discover hosts, extract blocked
+  IPs, ip->all-hosts tags, per-host pages + index, provenance comments);
+  `blocked_ip_hosts` ipstorage table + `tag_blocked_hosts()` /
+  `hosts_for_ips()`; `ip_tags` popup parameter in
+  `create_interactive_map`; `--hosts/--hosts-dir/--web-out` in main.py.
+  Input files are root-owned (0600) — copied via sudo to a working dir
+  (removed afterwards); web dir is the pre-created serguei-owned
+  /var/www/html/pub/ipview.
+- **Verification**: metis.html 38 markers (40 DROP lines - 2 icmp),
+  vm01.html 18 (19 IPs - 161.248.189.76 not geolocated, logged); 3 IPs
+  shared by both hosts tagged "Hosts: metis, vm01" on BOTH pages;
+  metis-only 35 tagged "metis", vm01-only 15 tagged "vm01"; DB
+  blocked_ip_hosts = 57 pairs (38+19, 3 IPs x2 hosts); index.html lists
+  both hosts.
+- **Files modified**: `ipview/hosts.py` (new), `ipview/storage.py`,
+  `ipview/map.py`, `ipview/main.py`, `README.md`, `CLAUDE.md`,
+  `CHANGELOG.md`, this file; pages deployed to
+  /var/www/html/pub/ipview (outside the repo).
+- **Approx. size**: ~20k input tokens, ~10k output tokens. Estimates only.
+- **Follow-ups**: none. Optional: automate re-generation (cron) and
+  publish under a stable URL; consider a combined all-hosts page.

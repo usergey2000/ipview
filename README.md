@@ -48,6 +48,11 @@ python3 -m ipview -i "inputdata/*" --min-freq 1 --html -o map.html --log /tmp/ip
 # Local basemap tile cache (every displayed tile is saved in ipstorage.db)
 python3 -m ipview -i "inputdata/*" --min-freq 1 --html -o map.html --serve-tiles
 python3 -m ipview -i "inputdata/*" --min-freq 1 --html -o map.html --serve-tiles --tiles-port 9000
+
+# Per-host pages from iptables_<host>_last files (one page per host, each IP
+# tagged with ALL hosts that blocked it), plus an index.html
+python3 -m ipview --hosts
+python3 -m ipview --hosts --hosts-dir /home/admin/ipTBlogs --web-out /var/www/html/pub/ipview
 ```
 
 ## Input data
@@ -69,6 +74,21 @@ The `--min-freq` option filters IPs by their appearance frequency in log files. 
 ## Timestamps
 
 When analyzing log directories, timestamps are extracted from the file modification time of each log file, allowing you to track when IPs were first seen over time.
+
+## Per-host pages (`--hosts`)
+
+`--hosts` reads the per-host firewall backups `iptables_<host>_last`
+(written by `system_shield.sh`) from `--hosts-dir` (default
+`/home/admin/ipTBlogs`) and writes one interactive map page per host into
+`--web-out` (default `/var/www/html/pub/ipview`), plus an `index.html`.
+
+Every marker popup carries a **Hosts** tag — the list of ALL hostnames that
+blocked that IP, so an IP blocked on several hosts shows every one of them
+on every page. These host tags are also persisted in the `blocked_ip_hosts`
+table of the ipstorage database. Notes: DROP entries without an IP (e.g.
+icmp drops) are ignored; IPs without a geolocation are reported in the log
+and skipped; the input files are read as-is (they may be root-owned — copy
+them to a readable directory and point `--hosts-dir` there).
 
 ## Geolocation
 

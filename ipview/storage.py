@@ -41,6 +41,11 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
             raw_json   TEXT,
             fetched_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS blocked_ip_hosts (
+            ip   TEXT NOT NULL,
+            host TEXT NOT NULL,
+            PRIMARY KEY (ip, host)
+        );
         CREATE TABLE IF NOT EXISTS tiles (
             provider   TEXT NOT NULL,
             z          INTEGER NOT NULL,
@@ -178,6 +183,40 @@ def store_geo_results(
     conn.commit()
     log.info("cache RESPONSE: stored %d geolocation result(s)", len(rows))
     return len(rows)
+
+
+def tag_blocked_hosts(
+    conn: sqlite3.Connection,
+    mapping: Dict[str, List[str]],
+) -> int:
+    """Persist IP -> host associations (every host that blocked the IP)."""
+    pairs = [(ip, host) for ip, hosts in mapping.items() for host in hosts]
+    log.info("cache REQUEST: tag %d IP(s) with hostnames (%d pairs)", len(mapping), len(pairs))
+    conn.executemany(
+        "INSERT OR IGNORE INTO blocked_ip_hosts (ip, host) VALUES (?, ?)",
+        pairs,
+    )
+    conn.commit()
+    log.info("cache RESPONSE: tagged %d IP(s)", len(mapping))
+    return len(pairs)
+
+
+def hosts_for_ips(conn: sqlite3.Connection, ips: List[str]) -> Dict[str, List[str]]:
+    """Return the stored hostnames for the given IPs."""
+    ip_list = list(ips)
+    log.info("cache REQUEST: hosts for %d IP(s)", len(ip_list))
+    if not ip_list:
+        return {}
+    placeholders = ",".join("?" * len(ip_list))
+    rows = conn.execute(
+        f"SELECT ip, host FROM blocked_ip_hosts WHERE ip IN ({placeholders}) ORDER BY ip, host",
+        ip_list,
+    ).fetchall()
+    out: Dict[str, List[str]] = {}
+    for ip, host in rows:
+        out.setdefault(ip, []).append(host)
+    log.info("cache RESPONSE: hosts for %d IP(s)", len(out))
+    return out
 
 
 def save_tile(
