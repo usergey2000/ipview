@@ -6,14 +6,20 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- Overview views in `--hosts` mode: **All Attacks** (all.html map +
+  all-table.html list — every blocked IP, with a **Node(s)** column naming
+  every node that blocked it) and **Cross Attacks** (cross.html +
+  cross-table.html — only IPs blocked by 2+ nodes). Both sit at the top of
+  the index node list; All Attacks is the default view in the right pane.
 - Per-host blocked-IP detail tables (`<host>-table.html`): IP, country,
-  city, street address, organisation. Organisation names are fetched with
+  city, organisation (street address column removed — not provided by the
+  free geolocation sources). Organisation names are fetched with
   one ip-api.com batch (the free tier returns `org`) and cached in the new
-  `ip_orgs` ipstorage table (`geoapi.fetch_orgs()`); street address is not
-  provided by the free geolocation sources and shows as —.
+  `ip_orgs` ipstorage table (`geoapi.fetch_orgs()`).
 - `index.html` reworked into two columns: a narrow left column listing the
-  nodes (per host: blocked-IP map + IP-table links, with IP counts), and a
-  right pane showing the selected page — the first node's map by default.
+  overviews and the nodes (per host: blocked-IP map + IP-table links, with
+  IP counts), and a right pane showing the selected page — All Attacks by
+  default.
 - Per-host map pages: `--hosts` mode (new `ipview/hosts.py`) renders one
   page per `iptables_<host>_last` file into `--web-out` (default
   `/var/www/html/pub/ipview`) plus an `index.html`; every IP marker is

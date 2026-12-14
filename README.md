@@ -88,15 +88,22 @@ on every page. These host tags are also persisted in the `blocked_ip_hosts`
 table of the ipstorage database.
 
 Each host also gets a detail table (`<host>-table.html`) with columns
-**IP, Country, City, Street address, Organisation**. Organisation is the
-AS/organisation name from ip-api.com (free tier returns `org`; fetched in
-one batch call, cached in the `ip_orgs` ipstorage table). Street address is
-not available from the free geolocation sources (ip-api.com free tier,
-MaxMind GeoLite2-City) and shows as —.
+**IP, Country, City, Organisation**. Organisation is the AS/organisation
+name from ip-api.com (free tier returns `org`; fetched in one batch call,
+cached in the `ip_orgs` ipstorage table).
 
-`index.html` is a two-column page: the narrow left column lists the nodes
-(blocked-IP map + IP table link per host, with blocked-IP counts); the
-right column shows the selected page — the first node's map by default.
+Two overview views sit above the node list:
+
+- **All Attacks** (the default view) — every blocked IP on one map and in
+  one list; the list has an extra **Node(s)** column naming every node
+  that blocked the IP.
+- **Cross Attacks** — only the IPs blocked by at least two nodes, on one
+  map and in one list (same **Node(s)** column).
+
+`index.html` is a two-column page: the narrow left column lists the
+overviews (Attacks) and the nodes (per host: blocked-IP map + IP table
+link, with blocked-IP counts); the right column shows the selected page —
+All Attacks by default.
 
 Notes: DROP entries without an IP (e.g. icmp drops) are ignored; IPs without
 a geolocation are reported in the log and skipped from map pages; the input

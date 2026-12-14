@@ -205,3 +205,26 @@ CLI JSON output or `/cost`.
 - **Approx. size**: ~25k input tokens, ~12k output tokens. Estimates only.
 - **Follow-ups**: none. Street/org could be enriched via ip-api.com
   premium if ever needed.
+
+## 2026-12-13 23:55 — All/Cross Attacks views, street column removed
+
+- **Model**: qwen3.8:27b (Claude Code session)
+- **Task**: remove the "street address" table column (not available from
+  free sources); add two entries at the top of the index: "All Attacks"
+  (all blocked IPs in map + list, Node(s) column added to the list,
+  default view) and "Cross Attacks" (IPs blocked by 2+ nodes, same list).
+- **Implementation**: `ipview/hosts.py` — `render_table_page()` generic
+  table renderer (street column dropped, optional Node(s) column); new
+  all.html/all-table.html and cross.html/cross-table.html overview pages
+  (marker frequency = number of blocking nodes); index nav split into
+  "Attacks" + "Nodes" sections, default view = all.html.
+- **Verification**: index shows All Attacks (active, viewer src=all.html)
+  + Cross Attacks, then metis/vm01; all-table 43 rows with Node(s) column
+  (34 metis + 12 vm01 - 3 shared = 43); cross pages: 3 IPs
+  (154.125.161.99, 195.226.92.4, 211.251.245.88) tagged "metis, vm01";
+  street column gone from all tables.
+- **Files modified**: `ipview/hosts.py`, `README.md`, `CLAUDE.md`,
+  `CHANGELOG.md`, this file; pages redeployed to
+  /var/www/html/pub/ipview (outside the repo).
+- **Approx. size**: ~20k input tokens, ~8k output tokens. Estimates only.
+- **Follow-ups**: none.

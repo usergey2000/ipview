@@ -2,11 +2,13 @@
 
 Discovers iptables_<host>_last files (the per-host backups written by
 system_shield.sh), tags every blocked IP with ALL hostnames that blocked
-it (persisted in the ipstorage DB), and renders per host an interactive
-map page plus a blocked-IP detail table (IP, country, city, street
-address, organisation), all reachable from a two-column index: the narrow
-left column lists the nodes (map + table links), the right column shows
-the selected page (first node's map by default).
+it (persisted in the ipstorage DB), and renders: overview pages
+(All Attacks — every blocked IP; Cross Attacks — blocked by 2+ nodes,
+each map + list with a Node(s) column) plus per host an interactive map
+page and a blocked-IP detail table (IP, country, city, organisation),
+all reachable from a two-column index: the narrow left column lists the
+overviews and the nodes (map + list links), the right column shows the
+selected page (All Attacks by default).
 """
 
 import html
@@ -111,33 +113,39 @@ def _ip_key(ip: str) -> bytes:
         return b"\xff" * 4
 
 
-def render_host_table(
-    host: str,
+def render_table_page(
+    filename: str,
+    title: str,
     ips: List[str],
     locations: Dict[str, Dict],
     orgs: Dict[str, str],
     web_out: str,
+    nodes: Dict[str, List[str]] = None,
 ) -> str:
-    """Render the blocked-IP detail table page for one host."""
+    """Render a blocked-IP detail table (IP, country, city, organisation).
+
+    If nodes is given, a Node(s) column lists the nodes that blocked each IP.
+    """
     body = []
     for ip in sorted(ips, key=_ip_key):
         loc = locations.get(ip, {})
-        body.append(
-            "<tr>"
-            f"<td class=\"mono\">{ip}</td>"
+        cells = (
+            f'<td class="mono">{ip}</td>'
             f"<td>{_esc(loc.get('country')) or '&mdash;'}</td>"
             f"<td>{_esc(loc.get('city')) or '&mdash;'}</td>"
-            "<td>&mdash;</td>"
             f"<td>{_esc(orgs.get(ip)) or '&mdash;'}</td>"
-            "</tr>"
         )
+        if nodes is not None:
+            cells += f"<td>{_esc(', '.join(nodes.get(ip, []))) or '&mdash;'}</td>"
+        body.append("<tr>" + cells + "</tr>")
     rows_html = "\n".join("            " + r for r in body)
+    nodes_head = "<th>Node(s)</th>" if nodes is not None else ""
     html_doc = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="ipview - blocked IP table for {host}">
-    <title>Blocked IPs — {host} — table</title>
+    <meta name="description" content="{title}">
+    <title>{title}</title>
     <style>
         body {{ font-family: Arial, Helvetica, sans-serif; margin: 0; background: #fff; color: #222; }}
         header {{ padding: 10px 16px; background: #232830; color: #fff; font-size: 14px; }}
@@ -151,23 +159,21 @@ def render_host_table(
     </style>
 </head>
 <body>
-    <header><a href="index.html">&larr; index</a> &nbsp; Blocked IPs — {host} — {len(ips)} IP(s)</header>
+    <header><a href="index.html">&larr; index</a> &nbsp; {title} — {len(ips)} IP(s)</header>
     <table>
-        <thead><tr><th>IP</th><th>Country</th><th>City</th><th>Street address</th><th>Organisation</th></tr></thead>
+        <thead><tr><th>IP</th><th>Country</th><th>City</th><th>Organisation</th>{nodes_head}</tr></thead>
         <tbody>
 {rows_html}
         </tbody>
     </table>
-    <p class="note">Street address is not provided by the geolocation
-    sources (ip-api.com free tier, MaxMind GeoLite2-City) — shown as &mdash;.
-    Organisation is the AS/organisation name from ip-api.com.
+    <p class="note">Organisation is the AS/organisation name from ip-api.com.
     Generated {datetime.now().strftime("%Y-%m-%d %H:%M")} by ipview.</p>
 </body>
 </html>"""
-    out = os.path.join(web_out, f"{host}-table.html")
+    out = os.path.join(web_out, filename)
     open(out, "w").write(html_doc)
     _annotate(out)
-    log.info("host table: %s (%d rows)", out, len(ips))
+    log.info("table page: %s (%d rows)", out, len(ips))
     return out
 
 
@@ -178,7 +184,7 @@ def render_host_pages(
     tiles_port: int = 8765,
     contact: str = "admin@example.com",
 ) -> List[str]:
-    """Render one map page per host (plus index.html) into web_out."""
+    """Render overview + per-host pages (plus index.html) into web_out."""
     host_files = discover_host_files(hosts_dir)
     if not host_files:
         log.warning("no iptables_*_last files found in %s", hosts_dir)
@@ -237,31 +243,94 @@ def render_host_pages(
             log.info("host page: %s (%d markers)", out, len(locs))
         else:
             log.warning("host %s: no geolocatable IPs, skipping map page", host)
-        pages.append(render_host_table(host, host_ips[host], locations, orgs, web_out))
+        pages.append(render_table_page(
+            f"{host}-table.html", f"Blocked IPs — {host}",
+            host_ips[host], locations, orgs, web_out,
+        ))
 
-    # index: narrow left column (nodes with map + table links), the right
-    # column shows the selected page (first node's map by default)
+    # overview pages: All Attacks (every blocked IP) and Cross Attacks
+    # (blocked by at least two nodes) — map + list, list with a Node(s) column
+    cross_ips = [ip for ip in all_ips if len(tags.get(ip, [])) >= 2]
+    log.info("cross-attacks (>=2 nodes): %d IP(s)", len(cross_ips))
+
+    all_locs = {ip: locations[ip] for ip in all_ips if ip in locations}
+    if all_locs:
+        out = os.path.join(web_out, "all.html")
+        create_interactive_map(
+            all_locs, out,
+            title="All Attacks — all blocked IPs",
+            ip_timestamps={ip: max(host_times[h] for h in tags[ip]) for ip in all_locs},
+            ip_frequencies={ip: len(tags[ip]) for ip in all_locs},
+            ip_tags=tag_text,
+            contact=contact,
+            tiles_port=tiles_port,
+        )
+        _annotate(out)
+        pages.append(out)
+        log.info("all-attacks map: %s (%d markers)", out, len(all_locs))
+    pages.append(render_table_page(
+        "all-table.html", "All Attacks — all blocked IPs",
+        all_ips, locations, orgs, web_out, nodes=tags,
+    ))
+
+    cross_locs = {ip: locations[ip] for ip in cross_ips if ip in locations}
+    cross_map = False
+    if cross_locs:
+        out = os.path.join(web_out, "cross.html")
+        create_interactive_map(
+            cross_locs, out,
+            title="Cross Attacks — blocked by 2+ nodes",
+            ip_timestamps={ip: max(host_times[h] for h in tags[ip]) for ip in cross_locs},
+            ip_frequencies={ip: len(tags[ip]) for ip in cross_locs},
+            ip_tags=tag_text,
+            contact=contact,
+            tiles_port=tiles_port,
+        )
+        _annotate(out)
+        pages.append(out)
+        cross_map = True
+        log.info("cross-attacks map: %s (%d markers)", out, len(cross_locs))
+    pages.append(render_table_page(
+        "cross-table.html", "Cross Attacks — blocked by 2+ nodes",
+        cross_ips, locations, orgs, web_out, nodes=tags,
+    ))
+
+    # index: narrow left column (overviews first, then the nodes, each with
+    # map + list links), the right column shows the selected page —
+    # All Attacks by default
     hosts = sorted(host_ips)
-    default_src = f"{hosts[0]}.html" if hosts[0] in map_hosts else (
-        f"{hosts[0]}-table.html" if hosts[0] else "#"
-    )
-    nodes = []
-    for host in hosts:
+
+    def _entry(title, count, links, active_first=False):
         links_html = []
-        if host in map_hosts:
-            links_html.append(
-                f'        <a class="link{" active" if host == hosts[0] and host in map_hosts else ""}" '
-                f'data-src="{host}.html">Blocked IP map</a>'
-            )
-        links_html.append(f'        <a class="link" data-src="{host}-table.html">IP table</a>')
-        nodes.append(
+        for i, (label, src) in enumerate(links):
+            cls = "link active" if (active_first and i == 0) else "link"
+            links_html.append(f'        <a class="{cls}" data-src="{src}">{label}</a>')
+        return (
             f'    <div class="node">\n'
-            f'      <div class="node-title">{host} '
-            f'<span class="count">{len(host_ips[host])} blocked IP(s)</span></div>\n'
+            f'      <div class="node-title">{title} '
+            f'<span class="count">{count} blocked IP(s)</span></div>\n'
             + "\n".join(links_html) +
             f'\n    </div>'
         )
+
+    overviews = []
+    all_links = [("Map", "all.html"), ("List", "all-table.html")]
+    if not all_locs:
+        all_links = [("List", "all-table.html")]
+    overviews.append(_entry("All Attacks", len(all_ips), all_links, active_first=True))
+    cross_links = [("Map", "cross.html"), ("List", "cross-table.html")]
+    if not cross_map:
+        cross_links = [("List", "cross-table.html")]
+    overviews.append(_entry("Cross Attacks", len(cross_ips), cross_links))
+    overviews_html = "\n".join(overviews)
+    nodes = []
+    for host in hosts:
+        host_links = [("Blocked IP map", f"{host}.html"), ("IP table", f"{host}-table.html")]
+        if host not in map_hosts:
+            host_links = [("IP table", f"{host}-table.html")]
+        nodes.append(_entry(host, len(host_ips[host]), host_links))
     nodes_html = "\n".join(nodes)
+    default_src = "all.html" if all_locs else "all-table.html"
     index = os.path.join(web_out, "index.html")
     html_doc = f"""<!DOCTYPE html>
 <html lang="en">
@@ -296,6 +365,8 @@ def render_host_pages(
     <header>ipview — blocked IPs by host</header>
     <main>
         <nav>
+            <h2>Attacks</h2>
+{overviews_html}
             <h2>Nodes</h2>
 {nodes_html}
         </nav>
