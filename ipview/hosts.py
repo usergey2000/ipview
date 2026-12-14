@@ -121,14 +121,21 @@ def render_table_page(
     orgs: Dict[str, str],
     web_out: str,
     nodes: Dict[str, List[str]] = None,
+    timestamps: Dict[str, str] = None,
 ) -> str:
     """Render a blocked-IP detail table (IP, country, city, organisation).
 
     If nodes is given, a Node(s) column lists the nodes that blocked each IP.
+    If timestamps is given (ip -> YYYY-MM-DD first-seen date), each row is
+    filterable via ?from=YYYY-MM-DD&to=YYYY-MM-DD (set by index.html).
     """
     body = []
     for ip in sorted(ips, key=_ip_key):
         loc = locations.get(ip, {})
+        ts_attr = (
+            f' data-ts="{timestamps[ip]}"'
+            if timestamps and ip in timestamps else ""
+        )
         cells = (
             f'<td class="mono">{ip}</td>'
             f"<td>{_esc(loc.get('country')) or '&mdash;'}</td>"
@@ -137,7 +144,7 @@ def render_table_page(
         )
         if nodes is not None:
             cells += f"<td>{_esc(', '.join(nodes.get(ip, []))) or '&mdash;'}</td>"
-        body.append("<tr>" + cells + "</tr>")
+        body.append(f"<tr{ts_attr}>" + cells + "</tr>")
     rows_html = "\n".join("            " + r for r in body)
     nodes_head = "<th>Node(s)</th>" if nodes is not None else ""
     html_doc = f"""<!DOCTYPE html>
@@ -168,6 +175,27 @@ def render_table_page(
     </table>
     <p class="note">Organisation is the AS/organisation name from ip-api.com.
     Generated {datetime.now().strftime("%Y-%m-%d %H:%M")} by ipview.</p>
+    <script>
+        // Date-range filter (?from=YYYY-MM-DD&to=YYYY-MM-DD) set by index.html
+        (function () {{
+            var p = new URLSearchParams(location.search);
+            var from = p.get("from"), to = p.get("to");
+            if (!from && !to) return;
+            var rows = Array.prototype.slice.call(document.querySelectorAll("tr[data-ts]"));
+            var shown = 0;
+            rows.forEach(function (r) {{
+                var ts = r.getAttribute("data-ts");
+                var ok = (!from || ts >= from) && (!to || ts <= to);
+                r.style.display = ok ? "" : "none";
+                if (ok) shown++;
+            }});
+            var note = document.querySelector(".note");
+            if (note) {{
+                note.textContent += " | Period " + (from || "…") + " to " + (to || "…")
+                    + ": showing " + shown + " of " + rows.length + " IP(s)";
+            }}
+        }})();
+    </script>
 </body>
 </html>"""
     out = os.path.join(web_out, filename)
@@ -218,6 +246,11 @@ def render_host_pages(
     locations = resolve_locations(all_ips, database_path=database_path)
     orgs = _resolve_orgs(all_ips)
 
+    # first-seen date per IP (earliest host file mtime among its nodes) —
+    # drives the index period filter
+    ip_first_seen = {ip: min(host_times[h] for h in tags[ip]) for ip in all_ips}
+    ip_dates = {ip: t.strftime("%Y-%m-%d") for ip, t in ip_first_seen.items()}
+
     os.makedirs(web_out, exist_ok=True)
     pages: List[str] = []
     map_hosts: List[str] = []
@@ -246,6 +279,7 @@ def render_host_pages(
         pages.append(render_table_page(
             f"{host}-table.html", f"Blocked IPs — {host}",
             host_ips[host], locations, orgs, web_out,
+            timestamps={ip: host_times[host].strftime("%Y-%m-%d") for ip in host_ips[host]},
         ))
 
     # overview pages: All Attacks (every blocked IP) and Cross Attacks
@@ -259,7 +293,7 @@ def render_host_pages(
         create_interactive_map(
             all_locs, out,
             title="All Attacks — all blocked IPs",
-            ip_timestamps={ip: max(host_times[h] for h in tags[ip]) for ip in all_locs},
+            ip_timestamps={ip: ip_first_seen[ip] for ip in all_locs},
             ip_frequencies={ip: len(tags[ip]) for ip in all_locs},
             ip_tags=tag_text,
             contact=contact,
@@ -270,7 +304,8 @@ def render_host_pages(
         log.info("all-attacks map: %s (%d markers)", out, len(all_locs))
     pages.append(render_table_page(
         "all-table.html", "All Attacks — all blocked IPs",
-        all_ips, locations, orgs, web_out, nodes=tags,
+        all_ips, locations, orgs, web_out,
+        nodes=tags, timestamps=ip_dates,
     ))
 
     cross_locs = {ip: locations[ip] for ip in cross_ips if ip in locations}
@@ -280,7 +315,7 @@ def render_host_pages(
         create_interactive_map(
             cross_locs, out,
             title="Cross Attacks — blocked by 2+ nodes",
-            ip_timestamps={ip: max(host_times[h] for h in tags[ip]) for ip in cross_locs},
+            ip_timestamps={ip: ip_first_seen[ip] for ip in cross_locs},
             ip_frequencies={ip: len(tags[ip]) for ip in cross_locs},
             ip_tags=tag_text,
             contact=contact,
@@ -292,7 +327,8 @@ def render_host_pages(
         log.info("cross-attacks map: %s (%d markers)", out, len(cross_locs))
     pages.append(render_table_page(
         "cross-table.html", "Cross Attacks — blocked by 2+ nodes",
-        cross_ips, locations, orgs, web_out, nodes=tags,
+        cross_ips, locations, orgs, web_out,
+        nodes=tags, timestamps=ip_dates,
     ))
 
     # index: narrow left column (overviews first, then the nodes, each with
@@ -349,6 +385,11 @@ def render_host_pages(
               background: #f2f4f7; border-right: 1px solid #c8ccd2; }}
         nav h2 {{ font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
                  color: #556; margin: 4px 4px 12px; }}
+        .filter {{ margin: 0 0 14px; padding: 8px 10px; background: #fff;
+                  border: 1px solid #d5d9df; border-radius: 6px; font-size: 13px; }}
+        .filter label {{ display: block; color: #556; font-size: 12px; margin-bottom: 4px; }}
+        .filter select, .filter input {{ width: 100%; padding: 4px 6px; margin: 3px 0;
+                 font-size: 13px; box-sizing: border-box; }}
         .node {{ margin-bottom: 14px; background: #fff; border: 1px solid #d5d9df;
                 border-radius: 6px; padding: 8px 10px; }}
         .node-title {{ font-weight: bold; font-size: 14px; }}
@@ -365,6 +406,20 @@ def render_host_pages(
     <header>ipview — blocked IPs by host</header>
     <main>
         <nav>
+            <div class="filter">
+                <label for="period">Period (start–end)</label>
+                <select id="period">
+                    <option value="all" selected>All time</option>
+                    <option value="today">Today</option>
+                    <option value="week">Last week</option>
+                    <option value="month">This month</option>
+                    <option value="custom">Date range&hellip;</option>
+                </select>
+                <div id="daterange" hidden>
+                    <input type="date" id="datefrom">
+                    <input type="date" id="dateto">
+                </div>
+            </div>
             <h2>Attacks</h2>
 {overviews_html}
             <h2>Nodes</h2>
@@ -377,12 +432,61 @@ def render_host_pages(
     <script>
         const viewer = document.getElementById("viewer");
         const links = Array.from(document.querySelectorAll("a.link"));
+        let current = "{default_src}";
+        let lastUrl = null;
+
+        // Period filter -> ?from=YYYY-MM-DD&to=YYYY-MM-DD for the viewer page
+        function isoDate(d) {{
+            return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")
+                + "-" + String(d.getDate()).padStart(2, "0");
+        }}
+        function filterParams() {{
+            const v = document.getElementById("period").value;
+            const today = new Date();
+            let from = null, to = null;
+            if (v === "today") {{ from = to = isoDate(today); }}
+            else if (v === "week") {{
+                const s = new Date(today); s.setDate(s.getDate() - 6);
+                from = isoDate(s); to = isoDate(today);
+            }}
+            else if (v === "month") {{
+                from = isoDate(new Date(today.getFullYear(), today.getMonth(), 1));
+                to = isoDate(today);
+            }}
+            else if (v === "custom") {{
+                const f = document.getElementById("datefrom").value;
+                const t = document.getElementById("dateto").value;
+                if (f && t && f <= t) {{ from = f; to = t; }}
+            }}
+            if (!from && !to) return "";
+            return "?from=" + (from || "") + "&to=" + (to || "");
+        }}
+        function show(src, force) {{
+            current = src;
+            const url = src + filterParams();
+            if (force || url !== lastUrl) {{ lastUrl = url; viewer.src = url; }}
+        }}
+        function setActive(a) {{
+            links.forEach(b => b.classList.remove("active"));
+            if (a) a.classList.add("active");
+        }}
         links.forEach(a => a.addEventListener("click", e => {{
             e.preventDefault();
-            viewer.src = a.getAttribute("data-src");
-            links.forEach(b => b.classList.remove("active"));
-            a.classList.add("active");
+            setActive(a);
+            show(a.getAttribute("data-src"));
         }}));
+        const period = document.getElementById("period");
+        const daterange = document.getElementById("daterange");
+        period.addEventListener("change", () => {{
+            daterange.hidden = period.value !== "custom";
+            show(current, true);
+        }});
+        ["datefrom", "dateto"].forEach(id =>
+            document.getElementById(id).addEventListener("change",
+                () => {{ if (period.value === "custom") show(current, true); }}));
+        // default view
+        setActive(document.querySelector("a.link.active"));
+        show(current, true);
     </script>
 </body>
 </html>"""

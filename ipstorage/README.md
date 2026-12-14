@@ -19,3 +19,8 @@ Local cache (SQLite) for ipview runs.
 The cache makes repeated renders free of geolocation API calls (and their
 per-minute rate limits). Delete the `.db` file to start fresh; override the
 location with the `IPSTORAGE_DB` environment variable.
+
+Lifetime: `geo_cache`/`ip_orgs` rows older than ~6 months
+(`storage.CACHE_TTL_DAYS`) are treated as misses and refreshed on the next
+run. The DB is append-only — new runs add newly blocked IPs; nothing is
+deleted and young rows are never overwritten.

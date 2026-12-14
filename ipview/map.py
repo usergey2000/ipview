@@ -276,12 +276,16 @@ def create_interactive_map(
         if ip_tags and ip in ip_tags:
             tags_info = f"<br><b>Hosts:</b> {ip_tags[ip]}"
 
-        marker_html = f"""        L.marker([{lat}, {lon}])
-            .addTo(map)
-            .bindPopup("<b>{ip}</b><br>{country}{', ' + city if city else ''}{timestamp_info}{frequency_info}{tags_info}");"""
+        marker_html = f"""        var m = L.marker([{lat}, {lon}])
+            .bindPopup("<b>{ip}</b><br>{country}{', ' + city if city else ''}{timestamp_info}{frequency_info}{tags_info}");
+        ipMarkers["{ip}"] = m; m.addTo(map);"""
         markers.append(marker_html)
 
     markers_html = "\n".join(markers)
+    ts_json = {
+        ip: ip_timestamps[ip].strftime("%Y-%m-%d")
+        for ip in ip_locations if ip_timestamps and ip in ip_timestamps
+    }
 
     providers = working_tile_providers()
     log.info(
@@ -356,8 +360,26 @@ def create_interactive_map(
         var map = L.map('map').setView([{center_lat}, {center_lon}], 2);
 {tiles_js}
 
-        // Add markers for each IP location
+        // Add markers for each IP location (kept in ipMarkers so the
+        // date-range filter from index.html can include/exclude them)
+        var ipMarkers = {{}};
+        var IP_TS = {json.dumps(ts_json)};
 {markers_html}
+
+        // Optional date-range filter (?from=YYYY-MM-DD&to=YYYY-MM-DD)
+        (function () {{
+            var p = new URLSearchParams(location.search);
+            var from = p.get("from"), to = p.get("to");
+            if (!from && !to) return;
+            var total = Object.keys(ipMarkers).length, n = 0;
+            for (var ip in ipMarkers) {{
+                var ts = IP_TS[ip] || "";
+                var ok = (!from || ts >= from) && (!to || ts <= to);
+                if (ok) {{ ipMarkers[ip].addTo(map); n++; }}
+                else {{ map.removeLayer(ipMarkers[ip]); }}
+            }}
+            document.title += " — " + n + " of " + total + " in range";
+        }})();
     </script>
 </body>
 </html>"""

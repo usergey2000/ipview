@@ -46,12 +46,14 @@ class GeoIPLookup:
 
         try:
             response = self.reader.city(ip)
-            if response and response.location:
+            loc = response.location if response else None
+            # some records have null coordinates — unusable for the map
+            if loc and loc.latitude is not None and loc.longitude is not None:
                 return {
-                    'lat': response.location.latitude,
-                    'lon': response.location.longitude,
-                    'country': response.country.name,
-                    'city': response.city.name
+                    'lat': loc.latitude,
+                    'lon': loc.longitude,
+                    'country': response.country.name if response.country else None,
+                    'city': response.city.name if response.city else None,
                 }
         except AddressNotFoundError:
             pass

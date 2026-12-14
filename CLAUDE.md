@@ -96,7 +96,13 @@ marker is tagged with ALL hosts that blocked it (persisted in the
 `blocked_ip_hosts` ipstorage table); org names cached in `ip_orgs`
 (fetched via `geoapi.fetch_orgs()`, one ip-api.com batch). `index.html`
 is two-column: overviews + node list (map + list links) on the left,
-selected page on the right (All Attacks by default). Note:
+selected page on the right (All Attacks by default); a Period dropdown at
+the top of the left column (today / last week / month / date range)
+filters the shown page via ?from=&to= (map markers + table rows by
+first-seen date). Cache lifetime: geo/org entries expire after
+`storage.CACHE_TTL_DAYS` (~6 months) and are refreshed on the next run;
+the DB is append-only (new runs add new blocked IPs, nothing deleted,
+young rows never overwritten). Note:
 `/home/admin/ipTBlogs` and `/var/www/html` are root-owned — read via a
 local copy / sudo, and writing to the web dir needs the pre-created
 serguei-owned `ipview` subdirectory (or sudo). At `info` level the log records all ip-api.com

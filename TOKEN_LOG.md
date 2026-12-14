@@ -228,3 +228,29 @@ CLI JSON output or `/cost`.
   /var/www/html/pub/ipview (outside the repo).
 - **Approx. size**: ~20k input tokens, ~8k output tokens. Estimates only.
 - **Follow-ups**: none.
+
+## 2026-12-14 01:00 — 6-month cache TTL + period filter
+
+- **Model**: qwen3.8:27b (Claude Code session)
+- **Task**: don't overwrite local IP DB entries until 6 months old; add
+  every new blocked IP with new runs; add start-end drop-menu filter
+  (today, last week, month, date range) in the left column at the top.
+- **Implementation**: `storage.py` — `CACHE_TTL_DAYS=183`, `cached_geo()`
+  and `get_orgs()` now treat >6-month-old rows as misses (append-only,
+  refresh-on-expiry); `map.py` — markers registered in `ipMarkers` with
+  per-IP `IP_TS` dates, `?from=&to=` filter removes out-of-range markers;
+  `hosts.py` — `data-ts` per table row + client-side row filter, index
+  Period dropdown (All time / Today / Last week / This month / Date range
+  with date pickers) driving `show()` navigation; `geo.py` — reject
+  MaxMind records with null coordinates.
+- **Verification**: DB append-only (geo_cache 58→71, ip_orgs 37→40);
+  ttl=183d logged in lookups; 10 newly blocked IPs added by the run, incl.
+  207.90.244.21 (SHODAN, US — was MaxMind null-coord, crashed gen, now
+  fixed and geolocated via ip-api); 42 data-ts rows in all-table; JS in
+  index/all/all-table passes node syntax check.
+- **Files modified**: `ipview/storage.py`, `ipview/map.py`,
+  `ipview/hosts.py`, `ipview/geo.py`, `README.md`, `CLAUDE.md`,
+  `CHANGELOG.md`, this file; pages redeployed to
+  /var/www/html/pub/ipview (outside the repo).
+- **Approx. size**: ~30k input tokens, ~12k output tokens. Estimates only.
+- **Follow-ups**: none.

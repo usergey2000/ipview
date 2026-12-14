@@ -6,6 +6,15 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- Period (start–end) filter at the top of the index left column:
+  Today / Last week / This month / custom Date range. Applied to the shown
+  page via `?from=&to=`: map pages keep only in-range markers (per-IP
+  first-seen date embedded as `IP_TS`), table pages hide out-of-range rows
+  (`data-ts` per row) with a "showing n of N" note.
+- 6-month cache lifetime: `storage.CACHE_TTL_DAYS` — cached geo and org
+  entries older than ~6 months are treated as misses and refreshed on the
+  next run; the DB stays append-only (new runs add new blocked IPs, nothing
+  is deleted, young rows are never overwritten).
 - Overview views in `--hosts` mode: **All Attacks** (all.html map +
   all-table.html list — every blocked IP, with a **Node(s)** column naming
   every node that blocked it) and **Cross Attacks** (cross.html +
@@ -38,6 +47,10 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- MaxMind records with null coordinates (e.g. 207.90.244.21, a SHODAN
+  probe IP) leaked `lat/lon = None` into the map data and crashed page
+  generation; `GeoIPLookup.get_location` now rejects null-coordinate
+  records so such IPs fall through to ip-api.com.
 - "Access blocked" basemap error in the interactive maps: OSM serves its
   block placeholder with HTTP 200 (no `tileerror` fires) and CARTO basemaps
   now require an API key (both verified by probing from this network).

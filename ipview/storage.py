@@ -4,16 +4,29 @@ Database location: $IPSTORAGE_DB or ./ipstorage/ipstorage.db (created on
 first use). Caching keeps repeated runs free of geolocation API calls
 and their per-minute rate limits. All cache requests and responses are
 logged at INFO level.
+
+Lifetime: cached entries (geo, org) are valid for 6 months
+(CACHE_TTL_DAYS); older entries are treated as misses and re-fetched on
+the next run (the stored row is then refreshed). The database is
+append-only: every new run ADDS newly blocked IPs, and no run deletes
+or overwrites rows younger than the TTL.
 """
 
 import json
 import logging
 import os
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
 log = logging.getLogger("ipview.storage")
+
+CACHE_TTL_DAYS = 183  # ~6 months: entries older than this are refreshed
+
+
+def _ttl_cutoff() -> str:
+    """ISO timestamp marking the start of the valid (non-stale) window."""
+    return (datetime.now() - timedelta(days=CACHE_TTL_DAYS)).isoformat(timespec="seconds")
 
 
 def default_db_path() -> str:
@@ -109,17 +122,21 @@ def upsert_blocked_ips(
 
 
 def cached_geo(conn: sqlite3.Connection, ips: List[str]) -> Dict[str, Dict]:
-    """Return cached geolocation for the given IPs (lat/lon required)."""
+    """Return cached geolocation for the given IPs (lat/lon required).
+
+    Entries older than CACHE_TTL_DAYS (~6 months) are treated as misses
+    and refreshed on the next lookup.
+    """
     ip_list = list(ips)
-    log.info("cache REQUEST: geo lookup for %d IP(s)", len(ip_list))
+    log.info("cache REQUEST: geo lookup for %d IP(s) [ttl=%dd]", len(ip_list), CACHE_TTL_DAYS)
     if not ip_list:
         log.info("cache RESPONSE: 0 IP(s) to look up")
         return {}
     placeholders = ",".join("?" * len(ip_list))
     rows = conn.execute(
         f"SELECT ip, country, city, lat, lon, provider "
-        f"FROM geo_cache WHERE ip IN ({placeholders})",
-        ip_list,
+        f"FROM geo_cache WHERE ip IN ({placeholders}) AND fetched_at >= ?",
+        [*ip_list, _ttl_cutoff()],
     ).fetchall()
     out: Dict[str, Dict] = {}
     for ip, country, city, lat, lon, provider in rows:
@@ -191,15 +208,19 @@ def store_geo_results(
 
 
 def get_orgs(conn: sqlite3.Connection, ips: List[str]) -> Dict[str, str]:
-    """Return cached org/AS names for the given IPs (ip -> org)."""
+    """Return cached org/AS names for the given IPs (ip -> org).
+
+    Entries older than CACHE_TTL_DAYS (~6 months) are treated as misses
+    and refreshed on the next lookup.
+    """
     ip_list = list(ips)
-    log.info("cache REQUEST: org lookup for %d IP(s)", len(ip_list))
+    log.info("cache REQUEST: org lookup for %d IP(s) [ttl=%dd]", len(ip_list), CACHE_TTL_DAYS)
     if not ip_list:
         return {}
     placeholders = ",".join("?" * len(ip_list))
     rows = conn.execute(
-        f"SELECT ip, org FROM ip_orgs WHERE ip IN ({placeholders})",
-        ip_list,
+        f"SELECT ip, org FROM ip_orgs WHERE ip IN ({placeholders}) AND fetched_at >= ?",
+        [*ip_list, _ttl_cutoff()],
     ).fetchall()
     out = {ip: org for ip, org in rows if org}
     log.info("cache RESPONSE: orgs for %d IP(s), %d missing", len(out), len(ip_list) - len(out))

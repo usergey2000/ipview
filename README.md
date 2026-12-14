@@ -92,6 +92,27 @@ Each host also gets a detail table (`<host>-table.html`) with columns
 name from ip-api.com (free tier returns `org`; fetched in one batch call,
 cached in the `ip_orgs` ipstorage table).
 
+## Period filter (start–end)
+
+At the top of the index left column is a **Period** dropdown: **All time**
+(default), **Today**, **Last week**, **This month**, or a custom **Date
+range** (start/end date pickers). Selecting a period re-shows the current
+page with a `?from=YYYY-MM-DD&to=YYYY-MM-DD` filter: map pages keep only
+the markers whose first-seen date is in range (title shows "n of N in
+range"), and table pages hide the out-of-range rows (footer shows
+"showing n of N IP(s)"). The first-seen date per IP is the earliest input
+file mtime among the nodes that blocked it.
+
+## Cache lifetime
+
+Cached geolocation and organisation entries are valid for **6 months**
+(`storage.CACHE_TTL_DAYS`); older entries are treated as cache misses and
+re-fetched on the next run (then the row is refreshed). The database is
+append-only: every new run ADDS newly blocked IPs; nothing is ever deleted,
+and rows younger than 6 months are never overwritten.
+
+## Overview views
+
 Two overview views sit above the node list:
 
 - **All Attacks** (the default view) — every blocked IP on one map and in
