@@ -13,6 +13,7 @@ selected page (All Attacks by default).
 
 import html
 import ipaddress
+import json
 import logging
 import os
 import re
@@ -217,6 +218,21 @@ def render_host_pages(
     if not host_files:
         log.warning("no iptables_*_last files found in %s", hosts_dir)
         return []
+
+    # skip re-rendering when nothing changed (frequent cron runs): the
+    # fingerprint is the input files' mtime+size, plus the current date so
+    # the ~6-month geo/org cache refresh still happens (at most one
+    # re-render per day on unchanged inputs)
+    fp_parts = [os.path.basename(p) + f":{os.stat(p).st_mtime}:{os.stat(p).st_size}"
+                for p in sorted(host_files.values())]
+    fingerprint = datetime.now().strftime("%Y-%m-%d") + "|" + "|".join(fp_parts)
+    conn = storage.connect()
+    try:
+        if storage.get_state(conn, "hosts_fingerprint") == fingerprint:
+            log.info("hosts: inputs unchanged (fingerprint match); skipping render")
+            return []
+    finally:
+        conn.close()
 
     host_ips: Dict[str, List[str]] = {}
     host_times: Dict[str, datetime] = {}
@@ -494,4 +510,10 @@ def render_host_pages(
     _annotate(index)
     pages.append(index)
     log.info("index page: %s (default: %s)", index, default_src)
+
+    conn = storage.connect()
+    try:
+        storage.set_state(conn, "hosts_fingerprint", fingerprint)
+    finally:
+        conn.close()
     return pages

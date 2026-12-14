@@ -254,3 +254,33 @@ CLI JSON output or `/cost`.
   /var/www/html/pub/ipview (outside the repo).
 - **Approx. size**: ~30k input tokens, ~12k output tokens. Estimates only.
 - **Follow-ups**: none.
+
+## 2026-12-14 03:20 — install.sh + root cron every 20 min
+
+- **Model**: qwen3.8:27b (Claude Code session)
+- **Task**: create a root cron job running every 20 min; (mid-turn)
+  create an install script that installs ipview + all dependencies
+  (geoip2 etc.) into a specific working directory.
+- **Context/problem**: root cron needs the pipeline as root (0600
+  iptables_*_last files), but root's default python3 is el8's 3.6
+  (ipview uses 3.10+ syntax) and geoip2 lives in serguei's user
+  site-packages; the metis module python 3.13 needs its lib dir on
+  LD_LIBRARY_PATH — none of which work in a bare root/cron environment.
+- **Implementation**: `install.sh` (new) — builds a working dir
+  (default ./ipview-home): venv + requirements.txt (geoip2, numpy,
+  matplotlib, cartopy) + editable ipview + `bin/ipview` launcher that
+  pins the interpreter's LIBDIR; re-runnable. `storage.py` — `state`
+  KV table + get/set; `hosts.py` — fingerprint skip guard (input
+  mtime+size + date; unchanged inputs skip the render, one re-render/
+  day max so the 6-month TTL refresh still runs). `/etc/cron.d/ipview`
+  (root, */20) re-renders --hosts pages into /var/www/html/pub/ipview.
+- **Verification**: wrapper runs as root in a clean env (env -i);
+  full hosts pipeline as root rendered all 9 pages; second run skipped
+  via fingerprint ("No per-host pages generated."); page/DB ownership
+  stayed serguei (in-place overwrite by root); crond active.
+- **Files modified**: `install.sh` (new), `ipview/storage.py`,
+  `ipview/hosts.py`, `README.md`, `CLAUDE.md`, `ipstorage/README.md`,
+  `CHANGELOG.md`, `.gitignore`, this file; system: /etc/cron.d/ipview.
+- **Approx. size**: ~25k input tokens, ~10k output tokens. Estimates only.
+- **Follow-ups**: none. Check log/cron.log + pages after the next
+  20-min cron tick.

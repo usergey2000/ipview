@@ -64,6 +64,11 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
             host TEXT NOT NULL,
             PRIMARY KEY (ip, host)
         );
+        CREATE TABLE IF NOT EXISTS state (
+            key        TEXT PRIMARY KEY,
+            value      TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS tiles (
             provider   TEXT NOT NULL,
             z          INTEGER NOT NULL,
@@ -277,6 +282,31 @@ def hosts_for_ips(conn: sqlite3.Connection, ips: List[str]) -> Dict[str, List[st
         out.setdefault(ip, []).append(host)
     log.info("cache RESPONSE: hosts for %d IP(s)", len(out))
     return out
+
+
+def get_state(conn: sqlite3.Connection, key: str) -> Optional[str]:
+    """Return a stored state value (KV store), or None if absent."""
+    log.info("cache REQUEST: state[%s]", key)
+    row = conn.execute("SELECT value FROM state WHERE key = ?", (key,)).fetchone()
+    log.info("cache RESPONSE: state[%s] %s", key, "hit" if row else "miss")
+    return row[0] if row else None
+
+
+def set_state(conn: sqlite3.Connection, key: str, value: str) -> None:
+    """Store a state value (KV store)."""
+    log.info("cache REQUEST: set state[%s] (%d chars)", key, len(value))
+    now = datetime.now().isoformat(timespec="seconds")
+    conn.execute(
+        """
+        INSERT INTO state (key, value, updated_at) VALUES (?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET
+            value      = excluded.value,
+            updated_at = excluded.updated_at
+        """,
+        (key, value, now),
+    )
+    conn.commit()
+    log.info("cache RESPONSE: state[%s] stored", key)
 
 
 def save_tile(

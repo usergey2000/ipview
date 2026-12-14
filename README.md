@@ -8,6 +8,20 @@ Analyze firewall logs and visualize blocked IP addresses on a world map.
 pip3 install -e .
 ```
 
+Or self-contained (recommended for servers/cluster): `install.sh` builds a
+working directory with a virtualenv holding ipview and **all**
+dependencies (geoip2, numpy, matplotlib, cartopy) plus a launcher that
+works for any user (e.g. root from cron), even with module/cluster
+Pythons whose shared libraries are off the default ld path:
+
+```bash
+./install.sh [TARGET_DIR] [PYTHON]   # default TARGET_DIR: ./ipview-home
+./ipview-home/bin/ipview --hosts ...
+```
+
+Re-running `install.sh` upgrades the install in place. The generated tree
+(`ipview-home/`) is gitignored; create one per machine.
+
 Or install dependencies manually:
 
 ```bash
@@ -128,8 +142,21 @@ All Attacks by default.
 
 Notes: DROP entries without an IP (e.g. icmp drops) are ignored; IPs without
 a geolocation are reported in the log and skipped from map pages; the input
-files may be root-owned 0600 — copy them to a readable directory and point
-`--hosts-dir` there.
+files may be root-owned 0600 — run as root (see install.sh) or copy them to
+a readable directory and point `--hosts-dir` there.
+
+## Scheduled regeneration (cron)
+
+For frequent runs a skip guard avoids useless re-renders: the fingerprint
+(input files' mtime+size, plus the current date) is stored in the ipstorage
+`state` table, and a run whose fingerprint is unchanged exits without
+rendering — so the ~6-month geo/org cache refresh still happens (at most one
+re-render per day on unchanged inputs) while new/changed inputs re-render
+immediately. Installed example (root, every 20 min, `/etc/cron.d/ipview`):
+
+```
+*/20 * * * * root cd <repo> && <repo>/ipview-home/bin/ipview --hosts --hosts-dir /home/admin/ipTBlogs --web-out /var/www/html/pub/ipview >> <repo>/log/cron.log 2>&1
+```
 
 ## Geolocation
 

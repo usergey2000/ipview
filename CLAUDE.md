@@ -102,7 +102,15 @@ filters the shown page via ?from=&to= (map markers + table rows by
 first-seen date). Cache lifetime: geo/org entries expire after
 `storage.CACHE_TTL_DAYS` (~6 months) and are refreshed on the next run;
 the DB is append-only (new runs add new blocked IPs, nothing deleted,
-young rows never overwritten). Note:
+young rows never overwritten). A `state` KV table holds the hosts-render
+fingerprint (input mtime+size + date) — runs with an unchanged fingerprint
+skip re-rendering (cron-safe; at most one re-render/day on unchanged
+inputs). `install.sh` builds a self-contained working dir
+(default `./ipview-home`, gitignored): venv with all deps + a root/cron-safe
+`bin/ipview` launcher (pins the interpreter's LIBDIR for cluster/module
+Pythons). A root cron job in `/etc/cron.d/ipview` re-renders the
+`--hosts` pages every 20 min (root can read the 0600 iptables_*_last files
+directly). Note:
 `/home/admin/ipTBlogs` and `/var/www/html` are root-owned — read via a
 local copy / sudo, and writing to the web dir needs the pre-created
 serguei-owned `ipview` subdirectory (or sudo). At `info` level the log records all ip-api.com

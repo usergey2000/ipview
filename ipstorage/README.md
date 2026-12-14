@@ -8,6 +8,9 @@ Local cache (SQLite) for ipview runs.
   - `blocked_ip_hosts` — which hosts blocked which IP (ip, host pair),
     filled in `--hosts` mode; the page "Hosts" tags show ALL hosts that
     blocked an IP
+  - `state` — small KV store; holds the hosts-render fingerprint
+    (input files' mtime+size + date) so frequent cron runs skip
+    unchanged inputs
   - `geo_cache` — geolocation responses keyed by IP (provider, raw JSON,
     fetch time)
   - `ip_orgs` — organisation/AS name per IP (ip-api.com `org` field;

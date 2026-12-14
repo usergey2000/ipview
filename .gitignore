@@ -29,6 +29,9 @@ venv/
 env/
 venv.bak/
 
+# self-contained install target created by install.sh (venv + wrapper)
+ipview-home/
+
 # Cache
 .cache/
 .pytest_cache/

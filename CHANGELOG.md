@@ -6,6 +6,18 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- `install.sh`: self-contained installer — builds a working directory
+  (default `./ipview-home`, gitignored) with a virtualenv containing
+  ipview + all dependencies (geoip2, numpy, matplotlib, cartopy) and a
+  root/cron-safe `bin/ipview` launcher that pins the interpreter's
+  shared-library dir (works with cluster/module Pythons for any user,
+  incl. root). Re-runnable (upgrades in place).
+- Scheduled regeneration: root cron job `/etc/cron.d/ipview` re-renders
+  the `--hosts` pages every 20 min via the installed launcher (root reads
+  the 0600 iptables_*_last files directly — no copy step). New `state`
+  KV table in ipstorage + fingerprint skip guard (input mtime+size +
+  date): unchanged inputs skip re-rendering, at most one re-render/day
+  on unchanged inputs (keeps the 6-month TTL refresh alive).
 - Period (start–end) filter at the top of the index left column:
   Today / Last week / This month / custom Date range. Applied to the shown
   page via `?from=&to=`: map pages keep only in-range markers (per-IP
