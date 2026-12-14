@@ -10,6 +10,8 @@ Local cache (SQLite) for ipview runs.
     blocked an IP
   - `geo_cache` — geolocation responses keyed by IP (provider, raw JSON,
     fetch time)
+  - `ip_orgs` — organisation/AS name per IP (ip-api.com `org` field;
+    fetched in one batch call in `--hosts` mode)
   - `tiles` — basemap tile images (provider, z/x/y, PNG blob, source URL,
     fetch time); filled by the generation-time probe and by the local
     tile cache server (`ipview/tiles.py`, `--serve-tiles`)

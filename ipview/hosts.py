@@ -1,18 +1,23 @@
-"""Per-host blocked-IP map pages from iptables_<host>_last files.
+"""Per-host blocked-IP pages from iptables_<host>_last files.
 
 Discovers iptables_<host>_last files (the per-host backups written by
 system_shield.sh), tags every blocked IP with ALL hostnames that blocked
-it (persisted in the ipstorage DB), and renders one interactive map page
-per host plus an index page.
+it (persisted in the ipstorage DB), and renders per host an interactive
+map page plus a blocked-IP detail table (IP, country, city, street
+address, organisation), all reachable from a two-column index: the narrow
+left column lists the nodes (map + table links), the right column shows
+the selected page (first node's map by default).
 """
 
+import html
+import ipaddress
 import logging
 import os
 import re
 from datetime import datetime
 from typing import Dict, List, Tuple
 
-from . import storage
+from . import geoapi, storage
 from .collector import extract_ip
 from .geo import resolve_locations
 from .map import create_interactive_map
@@ -70,6 +75,102 @@ def _annotate(path: str) -> None:
         open(path, "w").write(html)
 
 
+def _resolve_orgs(ips: List[str]) -> Dict[str, str]:
+    """ip -> org/AS name, from the ipstorage cache then ip-api.com."""
+    conn = storage.connect()
+    try:
+        orgs = storage.get_orgs(conn, ips)
+    finally:
+        conn.close()
+    missing = [ip for ip in ips if ip not in orgs]
+    if missing:
+        try:
+            fetched = geoapi.fetch_orgs(missing)
+        except Exception as e:
+            log.warning("org lookup via ip-api.com failed: %s", e)
+            fetched = {}
+        if fetched:
+            conn = storage.connect()
+            try:
+                storage.save_orgs(conn, fetched)
+            finally:
+                conn.close()
+        orgs.update(fetched)
+    return orgs
+
+
+def _esc(v) -> str:
+    return html.escape(str(v)) if v else ""
+
+
+def _ip_key(ip: str) -> bytes:
+    """Numeric sort key (IPv4 first, unparseable last)."""
+    try:
+        return ipaddress.IPv4Address(ip).packed
+    except ipaddress.AddressValueError:
+        return b"\xff" * 4
+
+
+def render_host_table(
+    host: str,
+    ips: List[str],
+    locations: Dict[str, Dict],
+    orgs: Dict[str, str],
+    web_out: str,
+) -> str:
+    """Render the blocked-IP detail table page for one host."""
+    body = []
+    for ip in sorted(ips, key=_ip_key):
+        loc = locations.get(ip, {})
+        body.append(
+            "<tr>"
+            f"<td class=\"mono\">{ip}</td>"
+            f"<td>{_esc(loc.get('country')) or '&mdash;'}</td>"
+            f"<td>{_esc(loc.get('city')) or '&mdash;'}</td>"
+            "<td>&mdash;</td>"
+            f"<td>{_esc(orgs.get(ip)) or '&mdash;'}</td>"
+            "</tr>"
+        )
+    rows_html = "\n".join("            " + r for r in body)
+    html_doc = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="description" content="ipview - blocked IP table for {host}">
+    <title>Blocked IPs — {host} — table</title>
+    <style>
+        body {{ font-family: Arial, Helvetica, sans-serif; margin: 0; background: #fff; color: #222; }}
+        header {{ padding: 10px 16px; background: #232830; color: #fff; font-size: 14px; }}
+        header a {{ color: #9ecbff; text-decoration: none; }}
+        table {{ border-collapse: collapse; width: calc(100% - 32px); margin: 16px; }}
+        th, td {{ border: 1px solid #c8ccd2; padding: 6px 10px; text-align: left; font-size: 14px; }}
+        th {{ background: #eef1f4; }}
+        tr:nth-child(even) td {{ background: #f7f8fa; }}
+        .mono {{ font-family: "Courier New", monospace; }}
+        .note {{ color: #667; font-size: 12px; margin: 0 16px 16px; }}
+    </style>
+</head>
+<body>
+    <header><a href="index.html">&larr; index</a> &nbsp; Blocked IPs — {host} — {len(ips)} IP(s)</header>
+    <table>
+        <thead><tr><th>IP</th><th>Country</th><th>City</th><th>Street address</th><th>Organisation</th></tr></thead>
+        <tbody>
+{rows_html}
+        </tbody>
+    </table>
+    <p class="note">Street address is not provided by the geolocation
+    sources (ip-api.com free tier, MaxMind GeoLite2-City) — shown as &mdash;.
+    Organisation is the AS/organisation name from ip-api.com.
+    Generated {datetime.now().strftime("%Y-%m-%d %H:%M")} by ipview.</p>
+</body>
+</html>"""
+    out = os.path.join(web_out, f"{host}-table.html")
+    open(out, "w").write(html_doc)
+    _annotate(out)
+    log.info("host table: %s (%d rows)", out, len(ips))
+    return out
+
+
 def render_host_pages(
     hosts_dir: str,
     web_out: str,
@@ -109,54 +210,113 @@ def render_host_pages(
         conn.close()
 
     locations = resolve_locations(all_ips, database_path=database_path)
+    orgs = _resolve_orgs(all_ips)
 
     os.makedirs(web_out, exist_ok=True)
     pages: List[str] = []
+    map_hosts: List[str] = []
     for host in sorted(host_ips):
         locs = {ip: locations[ip] for ip in host_ips[host] if ip in locations}
         not_located = [ip for ip in host_ips[host] if ip not in locations]
         if not_located:
             log.warning("host %s: no geolocation for %s", host, not_located)
-        if not locs:
-            log.warning("host %s: no geolocatable IPs, skipping page", host)
-            continue
-        out = os.path.join(web_out, f"{host}.html")
-        create_interactive_map(
-            locs, out,
-            title=f"Blocked IPs — {host}",
-            ip_timestamps={ip: host_times[host] for ip in locs},
-            ip_frequencies={ip: 1 for ip in locs},
-            ip_tags=tag_text,
-            contact=contact,
-            tiles_port=tiles_port,
-        )
-        _annotate(out)
-        pages.append(out)
-        log.info("host page: %s (%d markers)", out, len(locs))
+        if locs:
+            out = os.path.join(web_out, f"{host}.html")
+            create_interactive_map(
+                locs, out,
+                title=f"Blocked IPs — {host}",
+                ip_timestamps={ip: host_times[host] for ip in locs},
+                ip_frequencies={ip: 1 for ip in locs},
+                ip_tags=tag_text,
+                contact=contact,
+                tiles_port=tiles_port,
+            )
+            _annotate(out)
+            pages.append(out)
+            map_hosts.append(host)
+            log.info("host page: %s (%d markers)", out, len(locs))
+        else:
+            log.warning("host %s: no geolocatable IPs, skipping map page", host)
+        pages.append(render_host_table(host, host_ips[host], locations, orgs, web_out))
 
-    index = os.path.join(web_out, "index.html")
-    links = "\n".join(
-        f'    <li><a href="{host}.html">{host}</a> — {len(host_ips[host])} blocked IP(s)</li>'
-        for host in sorted(host_ips)
+    # index: narrow left column (nodes with map + table links), the right
+    # column shows the selected page (first node's map by default)
+    hosts = sorted(host_ips)
+    default_src = f"{hosts[0]}.html" if hosts[0] in map_hosts else (
+        f"{hosts[0]}-table.html" if hosts[0] else "#"
     )
-    html = f"""<!DOCTYPE html>
+    nodes = []
+    for host in hosts:
+        links_html = []
+        if host in map_hosts:
+            links_html.append(
+                f'        <a class="link{" active" if host == hosts[0] and host in map_hosts else ""}" '
+                f'data-src="{host}.html">Blocked IP map</a>'
+            )
+        links_html.append(f'        <a class="link" data-src="{host}-table.html">IP table</a>')
+        nodes.append(
+            f'    <div class="node">\n'
+            f'      <div class="node-title">{host} '
+            f'<span class="count">{len(host_ips[host])} blocked IP(s)</span></div>\n'
+            + "\n".join(links_html) +
+            f'\n    </div>'
+        )
+    nodes_html = "\n".join(nodes)
+    index = os.path.join(web_out, "index.html")
+    html_doc = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="description" content="ipview - blocked IPs by host">
     <title>ipview — blocked IPs by host</title>
-    <style>body {{ font-family: Arial, sans-serif; margin: 40px; }} li {{ margin: 6px 0; }}</style>
+    <style>
+        * {{ box-sizing: border-box; }}
+        html, body {{ height: 100%; }}
+        body {{ margin: 0; display: flex; flex-direction: column;
+               font-family: Arial, Helvetica, sans-serif; }}
+        header {{ padding: 10px 16px; background: #232830; color: #fff; font-size: 15px; }}
+        main {{ flex: 1; display: flex; min-height: 0; }}
+        nav {{ width: 260px; flex: 0 0 260px; overflow-y: auto; padding: 12px;
+              background: #f2f4f7; border-right: 1px solid #c8ccd2; }}
+        nav h2 {{ font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
+                 color: #556; margin: 4px 4px 12px; }}
+        .node {{ margin-bottom: 14px; background: #fff; border: 1px solid #d5d9df;
+                border-radius: 6px; padding: 8px 10px; }}
+        .node-title {{ font-weight: bold; font-size: 14px; }}
+        .count {{ display: block; color: #667; font-size: 12px; font-weight: normal; margin: 2px 0 6px; }}
+        a.link {{ display: block; padding: 5px 8px; margin: 2px 0; font-size: 13px;
+                 color: #1a4f9c; text-decoration: none; border-radius: 4px; }}
+        a.link:hover {{ background: #e3ecf9; }}
+        a.link.active {{ background: #d3e2f7; font-weight: bold; }}
+        iframe {{ flex: 1; width: auto; height: 100%; border: 0; }}
+        footer {{ padding: 6px 16px; font-size: 11px; color: #667; background: #f2f4f7; }}
+    </style>
 </head>
 <body>
-    <h1>ipview — blocked IPs by host</h1>
-    <ul>
-{links}
-    </ul>
-    <p>Generated {datetime.now().strftime("%Y-%m-%d %H:%M")} by ipview from <code>{hosts_dir}</code></p>
+    <header>ipview — blocked IPs by host</header>
+    <main>
+        <nav>
+            <h2>Nodes</h2>
+{nodes_html}
+        </nav>
+        <iframe id="viewer" src="{default_src}"></iframe>
+    </main>
+    <footer>Generated {datetime.now().strftime("%Y-%m-%d %H:%M")} by ipview
+    from <code>{hosts_dir}</code></footer>
+    <script>
+        const viewer = document.getElementById("viewer");
+        const links = Array.from(document.querySelectorAll("a.link"));
+        links.forEach(a => a.addEventListener("click", e => {{
+            e.preventDefault();
+            viewer.src = a.getAttribute("data-src");
+            links.forEach(b => b.classList.remove("active"));
+            a.classList.add("active");
+        }}));
+    </script>
 </body>
 </html>"""
-    open(index, "w").write(html)
+    open(index, "w").write(html_doc)
     _annotate(index)
     pages.append(index)
-    log.info("index page: %s", index)
+    log.info("index page: %s (default: %s)", index, default_src)
     return pages

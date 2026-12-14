@@ -6,6 +6,14 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- Per-host blocked-IP detail tables (`<host>-table.html`): IP, country,
+  city, street address, organisation. Organisation names are fetched with
+  one ip-api.com batch (the free tier returns `org`) and cached in the new
+  `ip_orgs` ipstorage table (`geoapi.fetch_orgs()`); street address is not
+  provided by the free geolocation sources and shows as —.
+- `index.html` reworked into two columns: a narrow left column listing the
+  nodes (per host: blocked-IP map + IP-table links, with IP counts), and a
+  right pane showing the selected page — the first node's map by default.
 - Per-host map pages: `--hosts` mode (new `ipview/hosts.py`) renders one
   page per `iptables_<host>_last` file into `--web-out` (default
   `/var/www/html/pub/ipview`) plus an `index.html`; every IP marker is

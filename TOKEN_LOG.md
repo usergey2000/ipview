@@ -178,3 +178,30 @@ CLI JSON output or `/cost`.
 - **Approx. size**: ~20k input tokens, ~10k output tokens. Estimates only.
 - **Follow-ups**: none. Optional: automate re-generation (cron) and
   publish under a stable URL; consider a combined all-hosts page.
+
+## 2026-12-13 23:40 — two-column index + per-host IP tables
+
+- **Model**: qwen3.8:27b (Claude Code session)
+- **Task**: arrange /var/www/html/pub/ipview/index.html in two columns —
+  narrow left with the node list (links to blocked-IP maps and IP tables:
+  ip, country, city, street address, organisation), right showing the map
+  (metis by default).
+- **Implementation**: `ipview/hosts.py` — per-host `<host>-table.html`
+  detail tables + two-column index (left node list with map/table links,
+  right iframe viewer, first node's map by default); `ipview/geoapi.py` —
+  `fetch_orgs()` (one ip-api.com batch, free tier returns `org`) and
+  status-less restricted-field response handling; `ipview/storage.py` —
+  `ip_orgs` table + get/save. Street address is not provided by any free
+  source (ip-api.com free tier, GeoLite2-City) — column shows —.
+- **Verification**: index two-column layout, iframe src=metis.html, node
+  links switch the viewer; metis-table 35 rows / vm01-table 12 rows with
+  country/city/org (37/44 orgs fetched, 7 genuinely unknown → —); note the
+  live iptables_*_last files were rewritten by system_shield.sh at 23:00
+  (counts 35/12 vs 38/18 earlier).
+- **Files modified**: `ipview/hosts.py`, `ipview/geoapi.py`,
+  `ipview/storage.py`, `README.md`, `CLAUDE.md`, `CHANGELOG.md`,
+  `ipstorage/README.md`, this file; pages redeployed to
+  /var/www/html/pub/ipview (outside the repo).
+- **Approx. size**: ~25k input tokens, ~12k output tokens. Estimates only.
+- **Follow-ups**: none. Street/org could be enriched via ip-api.com
+  premium if ever needed.

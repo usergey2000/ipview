@@ -41,6 +41,11 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
             raw_json   TEXT,
             fetched_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS ip_orgs (
+            ip         TEXT PRIMARY KEY,
+            org        TEXT NOT NULL,
+            fetched_at TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS blocked_ip_hosts (
             ip   TEXT NOT NULL,
             host TEXT NOT NULL,
@@ -183,6 +188,40 @@ def store_geo_results(
     conn.commit()
     log.info("cache RESPONSE: stored %d geolocation result(s)", len(rows))
     return len(rows)
+
+
+def get_orgs(conn: sqlite3.Connection, ips: List[str]) -> Dict[str, str]:
+    """Return cached org/AS names for the given IPs (ip -> org)."""
+    ip_list = list(ips)
+    log.info("cache REQUEST: org lookup for %d IP(s)", len(ip_list))
+    if not ip_list:
+        return {}
+    placeholders = ",".join("?" * len(ip_list))
+    rows = conn.execute(
+        f"SELECT ip, org FROM ip_orgs WHERE ip IN ({placeholders})",
+        ip_list,
+    ).fetchall()
+    out = {ip: org for ip, org in rows if org}
+    log.info("cache RESPONSE: orgs for %d IP(s), %d missing", len(out), len(ip_list) - len(out))
+    return out
+
+
+def save_orgs(conn: sqlite3.Connection, mapping: Dict[str, str]) -> int:
+    """Store org/AS names per IP."""
+    log.info("cache REQUEST: store orgs for %d IP(s)", len(mapping))
+    now = datetime.now().isoformat(timespec="seconds")
+    conn.executemany(
+        """
+        INSERT INTO ip_orgs (ip, org, fetched_at) VALUES (?, ?, ?)
+        ON CONFLICT(ip) DO UPDATE SET
+            org        = excluded.org,
+            fetched_at = excluded.fetched_at
+        """,
+        [(ip, org, now) for ip, org in mapping.items() if org],
+    )
+    conn.commit()
+    log.info("cache RESPONSE: stored orgs for %d IP(s)", len(mapping))
+    return len(mapping)
 
 
 def tag_blocked_hosts(

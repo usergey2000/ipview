@@ -85,10 +85,23 @@ When analyzing log directories, timestamps are extracted from the file modificat
 Every marker popup carries a **Hosts** tag — the list of ALL hostnames that
 blocked that IP, so an IP blocked on several hosts shows every one of them
 on every page. These host tags are also persisted in the `blocked_ip_hosts`
-table of the ipstorage database. Notes: DROP entries without an IP (e.g.
-icmp drops) are ignored; IPs without a geolocation are reported in the log
-and skipped; the input files are read as-is (they may be root-owned — copy
-them to a readable directory and point `--hosts-dir` there).
+table of the ipstorage database.
+
+Each host also gets a detail table (`<host>-table.html`) with columns
+**IP, Country, City, Street address, Organisation**. Organisation is the
+AS/organisation name from ip-api.com (free tier returns `org`; fetched in
+one batch call, cached in the `ip_orgs` ipstorage table). Street address is
+not available from the free geolocation sources (ip-api.com free tier,
+MaxMind GeoLite2-City) and shows as —.
+
+`index.html` is a two-column page: the narrow left column lists the nodes
+(blocked-IP map + IP table link per host, with blocked-IP counts); the
+right column shows the selected page — the first node's map by default.
+
+Notes: DROP entries without an IP (e.g. icmp drops) are ignored; IPs without
+a geolocation are reported in the log and skipped from map pages; the input
+files may be root-owned 0600 — copy them to a readable directory and point
+`--hosts-dir` there.
 
 ## Geolocation
 
